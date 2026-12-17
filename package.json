@@ -3,28 +3,40 @@
   "version": "1.0.0",
   "description": "Mini open world sandbox",
   "author": "Daglas",
+  "private": true,
+  "type": "module",
   "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "dist": "vite build && electron-builder --win --publish never",
-    "test": "node scripts/test.mjs && node scripts/smoke.mjs && SMOKE_FRESH=1 node scripts/smoke.mjs",
-    "deploy": "bash scripts/deploy.sh"
+    "preview": "vite preview",
+    "dist": "vite build && electron-builder --win --publish never"
   },
   "dependencies": {
+    "clsx": "2.1.1",
+    "peerjs": "^1.5.5",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "tailwind-merge": "3.4.0",
+    "three": "^0.160.0",
     "@capacitor/browser": "^6.0.0",
     "@capacitor/core": "^6.0.0",
-    "electron-updater": "^6.1.7",
-    "peerjs": "^1.5.5",
-    "three": "^0.160.0"
+    "electron-updater": "^6.1.7"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "4.1.17",
+    "@types/node": "22.19.17",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.1",
+    "jsdom": "^29.1.1",
+    "tailwindcss": "4.1.17",
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
     "@capacitor/android": "^6.0.0",
     "@capacitor/cli": "^6.0.0",
     "electron": "^30.0.0",
-    "electron-builder": "^24.13.3",
-    "jsdom": "^31.0.1",
-    "vite": "^5.2.0"
+    "electron-builder": "^24.13.3"
   },
   "build": {
     "appId": "com.mld.miniworld",
