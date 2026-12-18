@@ -7,9 +7,11 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshLambertMaterial({ map: grassTex }));
 ground.rotation.x = -Math.PI / 2; scene.add(ground); targets.push(ground);
 const roadMat = new THREE.MeshLambertMaterial({ map: roadTex });
-for (let k = -13; k <= 11; k++) {
-  const a = new THREE.Mesh(new THREE.PlaneGeometry(14, 1300), roadMat); a.rotation.x = -Math.PI / 2; a.position.set(k * 50 + 25, 0.03, 0); scene.add(a);
-  const gr = new THREE.Group(), b = new THREE.Mesh(new THREE.PlaneGeometry(14, 1300), roadMat); b.rotation.x = -Math.PI / 2; gr.add(b); gr.rotation.y = Math.PI / 2; gr.position.set(0, 0.035, k * 50 + 25); scene.add(gr);
+{ const rg = []; for (let k = -13; k <= 11; k++) {
+    const a = new THREE.PlaneGeometry(14, 1300); a.rotateX(-Math.PI / 2); a.translate(k * 50 + 25, 0.03, 0); rg.push(a);
+    const b = new THREE.PlaneGeometry(14, 1300); b.rotateX(-Math.PI / 2); b.rotateY(Math.PI / 2); b.translate(0, 0.035, k * 50 + 25); rg.push(b);
+  }
+  const rm = new THREE.Mesh(mergeGeometries(rg, false), roadMat); rm.userData.noShadow = true; rm.receiveShadow = true; rm.frustumCulled = false; scene.add(rm);
 }
 // ---- enterable city: hollow shells with a door, merged into one mesh per building ----
 const buildings = [], cityFoot = [];

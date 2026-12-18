@@ -12,7 +12,7 @@ function cullTick(dt) {
   CULL.t -= dt; if (CULL.t > 0) return; CULL.t = 0.25;
   const cx = cam.position.x, cz = cam.position.z, ch = scene.children; let hid = 0;
   for (let i = 0; i < ch.length; i++) {
-    const c = ch[i]; if (c.isLight || c === skyMesh || c.isInstancedMesh || c.userData.noCull || c.isCamera) continue;
+    const c = ch[i]; if (c.isLight || c === skyMesh || c.isInstancedMesh || c.userData.noCull || c.userData._glbHid || c.userData._vehLod || c.isCamera) continue;
     if (!c.visible && !c.userData._cul) continue;
     const u = cullInfo(c); if (u.skip) continue;
     const dx = cx - (u.cx + c.position.x - u.px), dz = cz - (u.cz + c.position.z - u.pz), d = Math.sqrt(dx * dx + dz * dz) - u.r;

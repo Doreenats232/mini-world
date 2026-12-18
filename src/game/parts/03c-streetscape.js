@@ -57,6 +57,7 @@ for (const o of [lampI, headI, poolI]) { o.frustumCulled = false; o.userData.noS
 poolI.renderOrder = 2;
 function lampUpdate(day) { const n = 1 - day; headMat.emissiveIntensity = 0.2 + n * 2.2; poolMat.opacity = n * 0.55; poolI.visible = n > 0.03; }
 // ---- street trees (instanced, low-poly, tinted per tree) in free block corners ----
+const streetTreeSpots = []; let streetTreeOld = null;
 {
   const trunk = new THREE.CylinderGeometry(0.18, 0.26, 2.2, 6); trunk.translate(0, 1.1, 0);
   const f1 = new THREE.IcosahedronGeometry(1.5, 0); f1.translate(0, 3.3, 0); const f2 = new THREE.IcosahedronGeometry(1.05, 0); f2.translate(0.3, 4.4, 0.1);
@@ -67,5 +68,5 @@ function lampUpdate(day) { const n = 1 - day; headMat.emissiveIntensity = 0.2 + 
   for (let i = -12; i <= 11; i++) for (let j = -12; j <= 11; j++) for (const [dx, dz] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) { const x = i * 50 + dx + (rnd() - 0.5) * 3, z = j * 50 + dz + (rnd() - 0.5) * 3; if (rnd() < 0.7 && free(x, z)) spots.push([x, z, 0.8 + rnd() * 0.6, rnd()]); }
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), inst = new THREE.InstancedMesh(geo, mat, Math.max(1, spots.length)), m4 = new THREE.Matrix4(), col = new THREE.Color();
   spots.forEach(([x, z, s, t], i) => { m4.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t * 6.28), new THREE.Vector3(s, s, s)); inst.setMatrixAt(i, m4); col.setHSL(0.27 + (t - 0.5) * 0.08, 0.5, 0.85 + t * 0.25); inst.setColorAt(i, col); });
-  inst.count = spots.length; inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true; inst.frustumCulled = false; scene.add(inst);
+  inst.count = spots.length; inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true; inst.frustumCulled = false; scene.add(inst); for (const sp of spots) streetTreeSpots.push(sp); streetTreeOld = inst;
 }

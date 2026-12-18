@@ -32,11 +32,12 @@ const asolid = (x0, x1, z0, z1, h, tag) => { const k = 'a51' + a51Bits.length + 
   const g = new THREE.Group(); g.position.set(AX - 8.6, 0, AZ + 45); scene.add(g); regUse(g, 'a51desk', {}); }
 // ---- hangar with the UFO ----
 const HG = { x: 0, z: -20, w: 40, d: 30, h: 12 };
-{ const { x, z, w, d, h } = HG; ab(w + 0.6, 0.6, d + 0.6, x, h, z, A51M.conc); for (let i = 0; i < 9; i++) ab(w + 0.8, 0.25, 0.5, x, h + 0.45, z - d / 2 + i * d / 8, A51M.dark);
-  ab(w, h, 0.6, x, h / 2, z - d / 2, A51M.metal); asolid(x - w / 2, x + w / 2, z - d / 2 - 0.4, z - d / 2 + 0.4, h, 'h');
-  ab(0.6, h, d, x - w / 2, h / 2, z, A51M.metal); asolid(x - w / 2 - 0.4, x - w / 2 + 0.4, z - d / 2, z + d / 2, h, 'h');
-  ab(0.6, h, d, x + w / 2, h / 2, z, A51M.metal); asolid(x + w / 2 - 0.4, x + w / 2 + 0.4, z - d / 2, z + d / 2, h, 'h');
-  for (const sx of [-1, 1]) { ab(1.2, h, 1.2, x + sx * (w / 2 - 0.6), h / 2, z + d / 2, A51M.dark); ab(8, 0.6, 0.6, x + sx * (w / 2 - 4), h - 0.3, z + d / 2, A51M.hazard); }
+{ const { x, z, w, d, h } = HG, hs = new THREE.Group(); a51Grp.add(hs); A51.hangarShell = hs;
+  ab(w + 0.6, 0.6, d + 0.6, x, h, z, A51M.conc, hs); for (let i = 0; i < 9; i++) ab(w + 0.8, 0.25, 0.5, x, h + 0.45, z - d / 2 + i * d / 8, A51M.dark, hs);
+  ab(w, h, 0.6, x, h / 2, z - d / 2, A51M.metal, hs); asolid(x - w / 2, x + w / 2, z - d / 2 - 0.4, z - d / 2 + 0.4, h, 'h');
+  ab(0.6, h, d, x - w / 2, h / 2, z, A51M.metal, hs); asolid(x - w / 2 - 0.4, x - w / 2 + 0.4, z - d / 2, z + d / 2, h, 'h');
+  ab(0.6, h, d, x + w / 2, h / 2, z, A51M.metal, hs); asolid(x + w / 2 - 0.4, x + w / 2 + 0.4, z - d / 2, z + d / 2, h, 'h');
+  for (const sx of [-1, 1]) { ab(1.2, h, 1.2, x + sx * (w / 2 - 0.6), h / 2, z + d / 2, A51M.dark, hs); ab(8, 0.6, 0.6, x + sx * (w / 2 - 4), h - 0.3, z + d / 2, A51M.hazard, hs); }
   fsign('HANGAR 18', 10, 1.6, x, h + 1.7, z + d / 2 + 0.2, 0, '#1c1c1c', '#f1c40f', 34, a51Grp);
   for (let i = 0; i < 4; i++) ab(0.4, 0.3, 24, x - 12 + i * 8, h - 0.6, z, A51M.white).material = new THREE.MeshBasicMaterial({ color: 0xdff6ff });
   const u = new THREE.Group(); u.position.set(x, 4.6, z - 4); a51Grp.add(u); A51.ufo = u;
@@ -54,15 +55,15 @@ const LAB = { x: -40, z: 5, w: 20, d: 14, h: 4.6 };
   wl(x, z - d / 2, w, 0.5); wl(x, z + d / 2, w, 0.5); wl(x - w / 2, z, 0.5, d); wl(x + w / 2, z - 4.3, 0.5, d / 2 - 3.1); wl(x + w / 2, z + 4.3, 0.5, d / 2 - 3.1);
   ab(0.5, 1.2, 3, x + w / 2, h - 0.6, z, A51M.white); fsign('RESEARCH LAB', 6, 1.0, x + w / 2 + 0.3, h + 0.9, z, Math.PI / 2, '#0f2b1a', '#39ff88', 26, a51Grp);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.6, d - 0.6), new THREE.MeshLambertMaterial({ color: 0xcfd8dc })); fl.rotation.x = -Math.PI / 2; fl.position.set(x, 0.06, z); a51Grp.add(fl);
-  const dish = new THREE.Mesh(new THREE.SphereGeometry(2, 14, 8, 0, 6.283, 0, 1.2), A51M.white); dish.position.set(x - 4, h + 1.6, z - 2); dish.rotation.x = 0.5; a51Grp.add(dish); A51.dish = dish; ab(0.2, 1.8, 0.2, x - 4, h + 0.9, z - 2, A51M.dark);
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(2, 14, 8, 0, 6.283, 0, 1.2), A51M.white); dish.position.set(x - 4, h + 1.6, z - 2); dish.rotation.x = 0.5; a51Grp.add(dish); A51.dish = dish; A51.dishPole = ab(0.2, 1.8, 0.2, x - 4, h + 0.9, z - 2, A51M.dark);
   // research console (E), glass tanks, tables
   ab(2.6, 1.0, 1.2, x - 6, 0.5, z - 2, A51M.dark); const scr = ab(2.2, 0.9, 0.08, x - 6, 1.55, z - 2.5, A51M.green); scr.rotation.x = -0.25; const cg = new THREE.Group(); cg.position.set(AX + x - 6, 0, AZ + z - 0.6); scene.add(cg); regUse(cg, 'a51research', {}); asolid(x - 7.4, x - 4.6, z - 2.7, z - 1.3, 1.3, 'c');
   for (let i = 0; i < 3; i++) { const tx = x + 0.5 + i * 3.2, t = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2.2, 14), A51M.glass); t.position.set(tx, 1.2, z + 4); a51Grp.add(t); const sp = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), A51M.green); sp.position.set(tx, 1.2, z + 4); a51Grp.add(sp); }
   asolid(x - 0.5, x + 7.5, z + 3, z + 5, 2.4, 'k'); ab(4, 0.9, 1.4, x - 6, 0.45, z + 4, A51M.conc); asolid(x - 8, x - 4, z + 3.3, z + 4.7, 1, 'd');
   const sc = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.2), new THREE.MeshBasicMaterial({ map: mkTex(256, 110, (g, W, H) => { g.fillStyle = '#04140c'; g.fillRect(0, 0, W, H); g.strokeStyle = '#39ff88'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < W; i += 4) { const y = H / 2 + Math.sin(i * 0.09) * 26 * Math.sin(i * 0.02); i ? g.lineTo(i, y) : g.moveTo(i, y); } g.stroke(); g.fillStyle = '#39ff88'; g.font = 'bold 15px monospace'; g.fillText('SPECIMEN A-51  BIOSIGNAL', 12, 18); }) })); sc.position.set(x - 5.2, 3, z - d / 2 + 0.4); a51Grp.add(sc); }
 // ---- radar dish, fuel tank, barracks (decor) ----
-{ fcyl(0.5, 0.8, 7, -46, 3.5, -32, A51M.dark, a51Grp); const dd = new THREE.Mesh(new THREE.SphereGeometry(5, 20, 10, 0, 6.283, 0, 1.15), A51M.white); dd.position.set(-46, 8.2, -32); dd.rotation.x = 0.7; a51Grp.add(dd); A51.radar = dd; asolid(-47.2, -44.8, -33.2, -30.8, 7, 'r');
-  fcyl(3.4, 3.4, 5, 44, 2.5, 24, A51M.metal, a51Grp, 18); asolid(40.6, 47.4, 20.6, 27.4, 5, 'f'); ab(18, 4, 8, 40, 2, -38, A51M.olive); asolid(31, 49, -42, -34, 4, 'b'); fsign('BARRACKS', 5, 0.8, 40, 4.6, -33.8, 0, '#2d3320', '#e9ecef', 22, a51Grp);
+{ A51.radarPole = fcyl(0.5, 0.8, 7, -46, 3.5, -32, A51M.dark, a51Grp); const dd = new THREE.Mesh(new THREE.SphereGeometry(5, 20, 10, 0, 6.283, 0, 1.15), A51M.white); dd.position.set(-46, 8.2, -32); dd.rotation.x = 0.7; a51Grp.add(dd); A51.radar = dd; asolid(-47.2, -44.8, -33.2, -30.8, 7, 'r');
+  A51.tankShell = fcyl(3.4, 3.4, 5, 44, 2.5, 24, A51M.metal, a51Grp, 18); asolid(40.6, 47.4, 20.6, 27.4, 5, 'f'); A51.barracksShell = ab(18, 4, 8, 40, 2, -38, A51M.olive); asolid(31, 49, -42, -34, 4, 'b'); fsign('BARRACKS', 5, 0.8, 40, 4.6, -33.8, 0, '#2d3320', '#e9ecef', 22, a51Grp);
   for (const [x, z] of [[-18, 30], [20, 36], [-30, -40]]) { ab(1.8, 1.2, 1.8, x, 0.6, z, A51M.olive); asolid(x - 0.9, x + 0.9, z - 0.9, z + 0.9, 1.2, 'x'); } }
 // ---- alien sample crates: collect (E), they refill after a while ----
 { const spots = [[-15, -8], [15, -8], [-15, -30], [15, -30], [-26, 22], [28, 6]]; spots.forEach(([x, z], i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.8, 1), A51M.green); m.position.set(x, 0.9, z); if (i < 4) m.position.y = 0.8; a51Grp.add(m); const g = new THREE.Group(); g.position.set(AX + x, 0, AZ + z); scene.add(g); const o = { i, m, cd: 0 }; regUse(g, 'a51crate', o); A51.crates.push(o); }); }

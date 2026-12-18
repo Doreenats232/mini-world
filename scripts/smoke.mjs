@@ -1,7 +1,7 @@
 // Headless smoke test: boots the WHOLE game with a fake DOM + fake renderer, runs frames and pokes every system.
 import fs from 'fs'; import path from 'path'; import * as THREE from 'three'; import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js'; import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 const dir = 'src/game/parts';
-const src = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort().map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('').split('\n').filter(l => !l.startsWith('import ')).map(l => l.startsWith('const URL_CR') ? 'const URL_CR = {}, URL_FERRARI = "", URL_SOLDIER = "";' : l).join('\n').replace(/__V__/g, '"smoke"');
+const src = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort().map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('').split('\n').filter(l => !l.startsWith('import ')).map(l => l.startsWith('const URL_CR') ? 'const URL_CR = {}, URL_CITY = {}, URL_VEH = {}, URL_SPACE = {}, URL_FERRARI = "", URL_SOLDIER = "";' : (l.startsWith('const URL_CITY') || l.startsWith('const URL_VEH') || l.startsWith('const URL_SPACE')) ? '' : l).join('\n').replace(/__V__/g, '"smoke"');
 import { JSDOM } from 'jsdom';
 const html = fs.readFileSync('scripts/smoke-dom.html', 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
 const dom = new JSDOM(html, { url: 'https://doreenats232.github.io/mini-world/', pretendToBeVisual: true });

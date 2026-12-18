@@ -2,9 +2,9 @@
 const PATROL_SP = 13;
 function mkPatrolCar(b) {
   const half = (b.ry === 0 || b.ry === Math.PI) ? b.d / 2 : b.w / 2, x = b.x + Math.sin(b.ry) * (half + 5.5), z = b.z + Math.cos(b.ry) * (half + 5.5), h = Math.atan2(Math.cos(b.ry), -Math.sin(b.ry));
-  const c = mkCar(x, z, h, 0xf4f6fa, false, 'sedan', true); c.ai = null; c.police = b; b.park = { x, z, h };
+  const c = mkCar(x, z, h, 0xf4f6fa, false, 'police', true); c.ai = null; c.police = b; b.park = { x, z, h };
   const rm = new THREE.MeshBasicMaterial({ color: 0x330000 }), bm = new THREE.MeshBasicMaterial({ color: 0x000033 });
-  const r = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.3), rm), bl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.3), bm); r.position.set(-0.28, 1.55, 0); bl.position.set(0.28, 1.55, 0); c.mesh.add(r, bl); c.bar = [rm, bm]; return c;
+  const r = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.3), rm), bl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.3), bm), by = c._glbH ? c._glbH + 0.04 : 1.55; r.position.set(-0.3, by, -0.05); bl.position.set(0.3, by, -0.05); (c._glb ? c.body : c.mesh).add(r, bl); c.bar = [rm, bm]; c.barMeshes = [r, bl]; return c;
 }
 function policeLights(b, on) {
   const f = on && Math.floor(clock * 5) % 2;

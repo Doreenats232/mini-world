@@ -124,10 +124,11 @@ function spawnInterior(b) {
   b.int = { groups, crowd, door: mkCityDoor(b), slots: slots.slice() };
   if (kind === 'prison') { if (b.purpose === 'mall') b.int.pkeys = buildMallInterior(b, groups); else if (b.purpose === 'university') b.int.pkeys = buildUniInterior(b, groups); else if (b.purpose === 'nasa') { const r = buildNasaInterior(b, groups); b.int.pkeys = r.keys; b.int.ndoors = r.doors; } else b.int.pkeys = buildPrisonInterior(b, groups); }
   if (b.floors >= 2 && b.shaft) b.int.elev = mkElevator(b, groups);
+  if (typeof glbSyncBldInt === 'function') glbSyncBldInt(b);
 }
 function despawnInterior(b) {
   const it = b.int; if (!it) return; if (it.pkeys) for (const k of it.pkeys) solids.delete(k); if (it.elev) elevDispose(it.elev); for (const c of it.crowd || []) removeCitizen(c);
-  for (const g of it.groups) { scene.remove(g); g.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); }
+  for (const g of it.groups) { scene.remove(g); g.traverse(m => { if (m.isMesh && m.geometry && !m.userData.sharedGeo) m.geometry.dispose(); }); }
   unregOwner(b); const d = it.door; solids.delete('d' + d.k); const i = doors.indexOf(d); if (i >= 0) doors.splice(i, 1); scene.remove(d.grp); b.int = null;
 }
 function updateCity() {
@@ -137,6 +138,7 @@ function updateCity() {
     setActive(b, dm < (b.on ? 100 : 85));
     const inter = dm < (b.int ? 48 : 36); if (inter && !b.int) spawnInterior(b); else if (!inter && b.int) despawnInterior(b);
   }
+  if (typeof glbCityRebuild === 'function') glbCityRebuild(false);
 }
 // restore saved furniture LAST: addFurniture needs USEF/useables (declared above), otherwise loading a saved world crashes at start-up
 if (pendingFurn) pendingFurn.forEach(a => addFurniture(a[0], a[1], a[2], a[3], a[4], false, false));

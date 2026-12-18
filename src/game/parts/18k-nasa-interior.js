@@ -86,12 +86,14 @@ function buildNasaInterior(b, groups) {
   // ---- assembly bay: rocket on a hazard-striped pad, gantry, crane, drums, crates, pipes ----
   const rx = 1.0 + 1.9, rz = zg + (Hh - zg) * 0.52;
   { const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 0.25, 20), M.black); pad.position.set(rx, 0.13, rz); root.add(pad); const ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.5, 24), M.hazard); ring.rotation.x = -Math.PI / 2; ring.position.set(rx, 0.27, rz); root.add(ring);
-    for (let i = 0; i < 3; i++) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.75, 12, 1, true), M.black); e.position.set(rx + Math.cos(i * 2.09) * 0.32, 0.65, rz + Math.sin(i * 2.09) * 0.32); e.rotation.x = Math.PI; root.add(e); }
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 4.4, 20), M.white); body.position.set(rx, 3.2, rz); root.add(body);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.73, 0.73, 0.5, 20), M.black); band.position.set(rx, 2.0, rz); root.add(band); const band2 = new THREE.Mesh(new THREE.CylinderGeometry(0.73, 0.73, 0.16, 20), M.red); band2.position.set(rx, 4.5, rz); root.add(band2);
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.8, 20), M.white); nose.position.set(rx, 6.3, rz); root.add(nose);
-    for (let i = 0; i < 4; i++) { const f = B(0.06, 1.3, 0.7, rx + Math.cos(i * 1.57) * 0.95, 1.3, rz + Math.sin(i * 1.57) * 0.95, M.blue); f.rotation.y = -i * 1.57; f.rotation.z = Math.cos(i * 1.57) * 0.0; }
-    for (const y of [3.0, 4.0]) { const pr = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), M.black); pr.position.set(rx, y, rz - 0.7); root.add(pr); }
+    const rkHolder = new THREE.Group(); rkHolder.position.set(rx, 0.25, rz); root.add(rkHolder);
+    for (let i = 0; i < 3; i++) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.75, 12, 1, true), M.black); e.position.set(Math.cos(i * 2.09) * 0.32, 0.4, Math.sin(i * 2.09) * 0.32); e.rotation.x = Math.PI; rkHolder.add(e); }
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 4.4, 20), M.white); body.position.set(0, 2.95, 0); rkHolder.add(body);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.73, 0.73, 0.5, 20), M.black); band.position.set(0, 1.75, 0); rkHolder.add(band); const band2 = new THREE.Mesh(new THREE.CylinderGeometry(0.73, 0.73, 0.16, 20), M.red); band2.position.set(0, 4.25, 0); rkHolder.add(band2);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.8, 20), M.white); nose.position.set(0, 6.05, 0); rkHolder.add(nose);
+    for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 0.7), M.blue); f.position.set(Math.cos(i * 1.57) * 0.95, 1.05, Math.sin(i * 1.57) * 0.95); f.rotation.y = -i * 1.57; rkHolder.add(f); }
+    for (const y of [2.75, 3.75]) { const pr = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), M.black); pr.position.set(0, y, -0.7); rkHolder.add(pr); }
+    if (typeof glbUpgradeNasaInner === 'function') glbUpgradeNasaInner(root, rkHolder, G);
     solid(rx - 1.0, rx + 1.0, rz - 1.0, rz + 1.0, IC);
     // gantry tower on the right wall
     const gx = Wh - 0.45; for (const z of [rz - 1.7, rz + 1.7]) { B(0.14, IC - 0.5, 0.14, gx, (IC - 0.5) / 2, z, M.black); B(0.14, IC - 0.5, 0.14, gx - 0.9, (IC - 0.5) / 2, z, M.black); solid(gx - 0.07, gx + 0.07, z - 0.07, z + 0.07, IC); }

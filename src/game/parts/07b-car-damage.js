@@ -11,7 +11,7 @@ function initCarDamage(c) {
   c.body.traverse(m => {
     if (!m.isMesh || !m.material || Array.isArray(m.material)) return; const mt = m.material, role = m.userData.role;
     if (role === 'glass' || mt === CARGLASS) { if (!role) m.material = mt.clone(); c.glass.push(m); }
-    else if (role === 'paint' || mt === CARBODY) { if (!role) m.material = mt.clone(); c.paint.push(m); }
+    else if (role === 'paint' || mt === CARBODY) { if (!role && !m.userData.sharedMat) m.material = mt.clone(); c.paint.push(m); }
   });
 }
 function popTire(c, w, byPlayer) {
@@ -56,7 +56,7 @@ function explodeCar(c, byPlayer) {
   if (inCar === c) { inCar = null; stopEngine(); P.pos.set(c.pos.x + Math.cos(c.h) * 3, 0, c.pos.z - Math.sin(c.h) * 3); P.vel.set(0, 0, 0); hurt(45, true); }
   else if (dist2(P.pos, c.pos) < 7) hurt(30, true);
   if (byPlayer) crime(1, 'blew up a car', 'boom', 2);
-  for (const m of c.paint) m.material.color.set(0x1b1b1b);
+  for (const m of c.paint) { if (m.userData.sharedMat && typeof GLB !== 'undefined' && GLB.mats.vehWreck) m.material = GLB.mats.vehWreck; else m.material.color.set(0x1b1b1b); }
   throwPart(c.hood, new V3(0, 9, 0).add(new V3(Math.random() - 0.5, 0, Math.random() - 0.5).multiplyScalar(5))); c.hood = null; if (c.doors.length) { throwPart(c.doors[0].pivot); throwPart(c.doors[1].pivot); } c.doors = [];
   c.body.rotation.z = (Math.random() < 0.5 ? -1 : 1) * 0.1; c.body.rotation.x = -0.06; c.body.position.y = -0.05;
 }
@@ -64,7 +64,7 @@ function updateCarFx(dt) {
   for (let i = debris.length - 1; i >= 0; i--) {
     const d = debris[i]; d.t -= dt; d.v.y -= 22 * dt; d.p.position.addScaledVector(d.v, dt); d.p.rotation.x += d.w.x * dt; d.p.rotation.y += d.w.y * dt;
     if (d.p.position.y < 0.15) { d.p.position.y = 0.15; d.v.set(d.v.x * 0.4, Math.abs(d.v.y) > 3 ? -d.v.y * 0.3 : 0, d.v.z * 0.4); d.w.multiplyScalar(0.6); }
-    if (d.t <= 0) { scene.remove(d.p); d.p.traverse(o => { if (o.isMesh) { o.geometry.dispose(); } }); debris.splice(i, 1); }
+    if (d.t <= 0) { scene.remove(d.p); d.p.traverse(o => { if (o.isMesh && o.geometry && !o.userData.sharedGeo) { o.geometry.dispose(); } }); debris.splice(i, 1); }
   }
   for (const c of cars) if (!c.bike) updateCarParts(c, dt);
   for (let i = smokes.length - 1; i >= 0; i--) {

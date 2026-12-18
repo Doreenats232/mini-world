@@ -8,6 +8,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import URL_FERRARI from './assets/ferrari.glb?url';
 import URL_SOLDIER from './assets/soldier.glb?url';
 const URL_CR = import.meta.glob('./assets/creatures/*.glb', { query: '?url', import: 'default', eager: true });
+const URL_CITY = import.meta.glob('./assets/city/*.glb', { query: '?url', import: 'default', eager: true });
+const URL_VEH = import.meta.glob('./assets/vehicles/*.glb', { query: '?url', import: 'default', eager: true });
+const URL_SPACE = import.meta.glob('./assets/space/*.glb', { query: '?url', import: 'default', eager: true });
 const VER = '2.0.0';
 const REPO = 'Doreenats232/mini-world';
 const isTouch = matchMedia('(pointer:coarse)').matches;

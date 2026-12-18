@@ -38,7 +38,7 @@ sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
 function applyQuality(first) {
   const q = GQ.cur, sh = q !== 'low', sz = q === 'high' ? 2048 : 1024;
   if (!ren.shadowMap) ren.shadowMap = {};
-  ren.shadowMap.enabled = sh; ren.shadowMap.type = THREE.PCFSoftShadowMap; sun.castShadow = sh;
+  ren.shadowMap.enabled = sh; ren.shadowMap.type = (+THREE.REVISION >= 182 ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap); sun.castShadow = sh;
   if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   ren.toneMapping = q === 'low' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; ren.toneMappingExposure = q === 'high' ? 1.1 : 1.2;
   skyUni.clouds.value = q === 'low' ? 0 : 1;

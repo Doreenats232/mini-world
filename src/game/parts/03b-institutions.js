@@ -36,13 +36,13 @@ function signTex(text, sub, bg, fg) {
 for (const b of institutions) {
   const [bg, fg, sub] = INST_LOOK[b.purpose], half = (b.ry === 0 || b.ry === Math.PI) ? b.d / 2 : b.w / 2, ox = Math.sin(b.ry), oz = Math.cos(b.ry);
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshBasicMaterial({ map: signTex(b.pname, sub, bg, fg) }));
-  sg.position.set(b.x + ox * (half + 0.08), CDH + 1.5, b.z + oz * (half + 0.08)); sg.rotation.y = b.ry; scene.add(sg);
+  sg.position.set(b.x + ox * (half + 0.08), CDH + 1.5, b.z + oz * (half + 0.08)); sg.rotation.y = b.ry; scene.add(sg); b.sign = sg;
   if (b.purpose === 'nasa') {
     const rk = new THREE.Group(), wm = new THREE.MeshLambertMaterial({ color: 0xf2f2f2 }), rm = new THREE.MeshLambertMaterial({ color: 0xd62828 });
     const body = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 11, 14), wm); body.position.y = 5.5;
     const nose = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.5, 14), rm); nose.position.y = 12.75;
     rk.add(body, nose); for (let a = 0; a < 3; a++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.6, 1.6), rm); const an = a * 2.094; f.position.set(Math.cos(an) * 1.7, 1.3, Math.sin(an) * 1.7); f.rotation.y = -an; rk.add(f); }
-    rk.position.set(b.x, b.h, b.z); scene.add(rk);
+    rk.position.set(b.x, b.h, b.z); scene.add(rk); b.rocketGrp = rk;
   }
 }
 
@@ -60,7 +60,7 @@ const INSTMATS = {
 };
 const INSTFAC = { school: 1, university: 3, company: 2, nasa: 0, police: 2, bank: 3, prison: 1 };
 for (const b of institutions) {
-  if (b.purpose === 'nasa') b.h = Math.max(b.h, 10.5);
+  if (b.purpose === 'nasa') { b.h = Math.max(b.h, 10.5); if (b.rocketGrp) b.rocketGrp.position.y = b.h; }
   if (b.purpose === 'university') b.h = Math.max(9, Math.min(b.h, 13));
   const [iw, ifl] = INSTMATS[b.purpose]; b.iv = iw; b.fv = ifl; b.v = INSTFAC[b.purpose];
   if (b.shell) { scene.remove(b.shell); const i = targets.indexOf(b.shell); if (i >= 0) targets.splice(i, 1); b.shell.geometry.dispose(); }

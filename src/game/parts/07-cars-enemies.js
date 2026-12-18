@@ -1,11 +1,11 @@
 // ---------- cars ----------
 const cars = [];
 function mkCar(x, z, h, col, owned = false, type, ai = false) {
-  const t = type || ['sedan', 'hatch', 'suv', 'sport', 'taxi'][Math.floor(Math.random() * 5)], M = mkCarModel(t, t === 'taxi' ? 0xf5c518 : col, ai), g = M.g;
+  const t = type || (typeof pickCarType === 'function' ? pickCarType(x, z) : ['sedan', 'hatch', 'suv', 'sport', 'taxi'][Math.floor(Math.random() * 5)]), M = mkCarModel(t, t === 'taxi' ? 0xf5c518 : col, ai), g = M.g;
   g.position.set(x, 0, z); g.rotation.y = h; scene.add(g);
-  const car = { mesh: g, body: M.body, wheels: M.wheels, wr: M.wr, pos: new V3(x, 0, z), h, speed: 0, owned, type: t, spin: 0, steerV: 0, ai: ai ? {} : null, hood: M.hood, trunk: M.trunk, doors: M.doors || [], hoodA: 0, trunkA: 0, doorA: 0, doorT: 0, flats: 0, pull: 0 }; g.userData.car = car; for (const w of car.wheels) w.pivot.userData.wheelOf = { c: car, w }; initCarDamage(car); cars.push(car); return car;
+  const car = { mesh: g, body: M.body, wheels: M.wheels, wr: M.wr, pos: new V3(x, 0, z), h, speed: 0, owned, type: t, col, spin: 0, steerV: 0, ai: ai ? {} : null, hood: M.hood, trunk: M.trunk, doors: M.doors || [], hoodA: 0, trunkA: 0, doorA: 0, doorT: 0, flats: 0, pull: 0, _glb: M._glb || null, _glbH: M._glbH || 0, _lod: 0 }; g.userData.car = car; for (const w of car.wheels) w.pivot.userData.wheelOf = { c: car, w }; initCarDamage(car); cars.push(car); return car;
 }
-mkCar(25, 45, 0, 0xd62828); mkCar(45, 25, Math.PI / 2, 0x2a9d8f); mkCar(-25, -5, 0, 0xf4a261); mkCar(75, -25, Math.PI / 2, 0x6a4c93);
+mkCar(25, 45, 0, 0xd62828, false, 'sedan_sports'); mkCar(45, 25, Math.PI / 2, 0xf5c518, false, 'taxi'); mkCar(-25, -5, 0, 0x2a9d8f, false, 'suv'); mkCar(75, -25, Math.PI / 2, 0xf4a261, false, 'delivery');
 mkBike(30, 33, 0.6); mkBike(18, 12, -0.8); mkBike(-20, 8, 2.2);
 function toggleCar() {
   if (RIDE.on) { rideOff(); return; }
