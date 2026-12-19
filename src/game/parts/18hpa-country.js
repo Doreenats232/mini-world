@@ -1,9 +1,9 @@
 // ---------- NEW HARBOR: a second country you reach by plane (Quaternius Downtown City MegaKit, CC0). Airport in the NE corner of the home city.
 // Own map far away (like the Moon/Mars), loaded only on the first trip. Instanced MegaKit buildings, walkers, traffic + police patrols, courier jobs.
 const AIR = { x: 900, z: -900 }, FLIGHT_PRICE = 250;
-const CY = { x: 0, z: 9000, pitch: 80, R: 2, half: 33, lim: 188, ready: 0, grp: null, keys: [], inst: [], types: null, walkers: [], cars: [], parked: [], job: null, t: 0, hudT: 0, refT: 0, jobs: 0, lx: 1e9, lz: 1e9, mk: null };
+const CY = { x: 0, z: 9000, pitch: 80, R: 2, half: 33, lim: 188, ready: 0, grp: null, keys: [], inst: [], types: null, walkers: [], cars: [], parked: [], job: null, t: 0, hudT: 0, refT: 0, jobs: 0, lx: 1e9, lz: 1e9, mk: null, doors: [], rooms: [], in: null };
 PLN.harbor = { x: CY.x, z: CY.z, name: 'NEW HARBOR', country: 1, grp: null };
-USEN.plair = 'buy a flight ticket to NEW HARBOR ($' + FLIGHT_PRICE + ')'; USEN.plcyret = 'fly home'; USEN.plcyjob = 'take a courier job';
+USEN.plair = 'buy a flight ticket to NEW HARBOR ($' + FLIGHT_PRICE + ')'; USEN.plcyret = 'fly home'; USEN.plcyjob = 'take a courier job'; USEN.plcydoor = 'enter the building'; USEN.plcyexit = 'leave the building';
 let cyRngS = 99; const cyRng = () => { cyRngS = (cyRngS * 16807) % 2147483647; return cyRngS / 2147483647; };
 function cySign(txt, w, h, x, y, z, ry, bg, fg, par, fs) {
   const t = mkTex(512, Math.round(512 * h / w), (c, W, H) => { c.fillStyle = bg; c.fillRect(0, 0, W, H); c.fillStyle = fg; c.font = 'bold ' + (fs || 56) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, W / 2, H / 2 + 3); });
@@ -61,7 +61,7 @@ function cyBuild() {
     if (rot === 0) { x0 = ox - hw; x1 = ox + hw; z0 = oz - t.d; z1 = oz; } else if (rot > 3) { x0 = ox - hw; x1 = ox + hw; z0 = oz; z1 = oz + t.d; }
     else if (rot > 0) { x0 = ox - t.d; x1 = ox; z0 = oz - hw; z1 = oz + hw; } else { x0 = ox; x1 = ox + t.d; z0 = oz - hw; z1 = oz + hw; }
     const k = 'cyb' + CY.inst.length; solids.set(k, new THREE.Box3(new V3(CY.x + x0, 0, CY.z + z0), new V3(CY.x + x1, t.h, CY.z + z1))); CY.keys.push(k);
-    CY.inst.push({ ti, m, x: ox, z: oz });
+    CY.inst.push({ ti, m, x: ox, z: oz }); CY.doors.push({ kind: ti, ox, oz, fx: rot === 0 ? 0 : rot > 3 ? 0 : rot > 0 ? 1 : -1, fz: rot === 0 ? 1 : rot > 3 ? -1 : 0 });
   };
   const fill = (len, mins) => { const out = []; let rem = len; for (let n = 0; n < 6; n++) { const opts = CYT.map((t, i) => i).filter(i => CYT[i].w <= rem && CYT[i].w <= mins); if (!opts.length) break; const i = opts[Math.floor(cyRng() * opts.length)]; out.push(i); rem -= CYT[i].w + 0.3; } return out; };
   for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) {
@@ -86,7 +86,43 @@ function cyBuild() {
     solids.set('cyk1', new THREE.Box3(new V3(CY.x + px - 7.7, 0, CY.z + pz - 2.3), new V3(CY.x + px - 0.7, 3.2, CY.z + pz + 0.3))); solids.set('cyk2', new THREE.Box3(new V3(CY.x + px + 1.9, 0, CY.z + pz - 2.1), new V3(CY.x + px + 6.9, 3.2, CY.z + pz + 0.1))); CY.keys.push('cyk1', 'cyk2');
     const g1 = new THREE.Group(); g1.position.set(CY.x + px - 4.2, 0, CY.z + pz + 1.4); scene.add(g1); regUse(g1, 'plcyret', {}); CY.use1 = g1;
     const g2 = new THREE.Group(); g2.position.set(CY.x + px + 4.4, 0, CY.z + pz + 1.2); scene.add(g2); regUse(g2, 'plcyjob', {}); CY.use2 = g2; }
+  cyBuildDoors(g); cyBuildRooms();
   g.visible = false;
+}
+// ----- enterable buildings: a door on every façade, three shared interiors (office / apartment / shop) -----
+function cyBuildDoors(g) {
+  const wood = [], frame = [];
+  for (const d of CY.doors) {
+    const a = Math.atan2(d.fx, d.fz);
+    const w = new THREE.BoxGeometry(2, 2.8, 0.3); w.rotateY(a); w.translate(d.ox + d.fx * 0.25, 1.4, d.oz + d.fz * 0.25); wood.push(w);
+    const f = new THREE.BoxGeometry(2.5, 3.2, 0.2); f.rotateY(a); f.translate(d.ox + d.fx * 0.1, 1.6, d.oz + d.fz * 0.1); frame.push(f);
+    const ug = new THREE.Group(); ug.position.set(CY.x + d.ox + d.fx * 1.5, 0, CY.z + d.oz + d.fz * 1.5); scene.add(ug); regUse(ug, 'plcydoor', d); d.ug = ug;
+  }
+  const wm = new THREE.Mesh(mergeGeometries(wood, false), new THREE.MeshLambertMaterial({ color: 0x5a3a1f })), fm = new THREE.Mesh(mergeGeometries(frame, false), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+  for (const m of [wm, fm]) { m.userData.noShadow = true; g.add(m); }
+}
+function cyBuildRooms() {
+  const W = 7, D = 6, H = 3.4, kinds = [
+    { name: 'OFFICE', wall: 0xdfe3e8, floor: 0x62718a }, { name: 'APARTMENT', wall: 0xf1e5d1, floor: 0x9c7a52 }, { name: 'SHOP', wall: 0xe8d8c4, floor: 0x4f5560 }];
+  kinds.forEach((k, ki) => {
+    const rx = CY.x + 400 + ki * 30, rz = CY.z, r = new THREE.Group(); r.position.set(rx, 0, rz); scene.add(r);
+    const B = (w, h, d, x, y, z, col) => { const m = bx(r, w, h, d, x, y, z, col); m.userData.noShadow = true; return m; };
+    B(2 * W, 0.2, 2 * D, 0, -0.1, 0, k.floor); B(2 * W, 0.2, 2 * D, 0, H + 0.1, 0, 0xf4f4f4);
+    B(2 * W, H, 0.3, 0, H / 2, -D, k.wall); B(2 * W, H, 0.3, 0, H / 2, D, k.wall); B(0.3, H, 2 * D, -W, H / 2, 0, k.wall); B(0.3, H, 2 * D, W, H / 2, 0, k.wall);
+    B(2 * W, 0.15, 0.32, 0, 0.08, -D + 0.02, 0x8a8f98); B(2 * W, 0.15, 0.32, 0, 0.08, D - 0.02, 0x8a8f98);
+    for (const lx of [-4, 0, 4]) { const pn = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.06, 1), new THREE.MeshBasicMaterial({ color: 0xfffbe8 })); pn.position.set(lx, H - 0.05, 0); pn.userData.noShadow = true; r.add(pn); }
+    for (const [x0, x1, z0, z1] of [[-W - 0.2, W + 0.2, -D - 0.2, -D + 0.2], [-W - 0.2, W + 0.2, D - 0.2, D + 0.2], [-W - 0.2, -W + 0.2, -D, D], [W - 0.2, W + 0.2, -D, D]]) { const key = 'cyr' + ki + '_' + CY.keys.length; solids.set(key, new THREE.Box3(new V3(rx + x0, 0, rz + z0), new V3(rx + x1, H, rz + z1))); CY.keys.push(key); }
+    const put = (type, x, z, rot) => { const f = new THREE.Group(); mkFurn(type, f); f.position.set(x, 0, z); f.rotation.y = rot; f.traverse(o => { o.userData.noShadow = true; }); r.add(f); return f; };
+    const PI = Math.PI, desk = (x, z) => { put('table', x, z, 0); put('chair', x, z + 1.2, PI); };
+    if (ki === 0) { put('rug', 0, 0, 0); for (const x of [-4.5, 0, 4.5]) { desk(x, -1.5); desk(x, 2.2); } for (const x of [-5.2, -2.6, 0, 2.6, 5.2]) put('shelf', x, -D + 0.95, 0); put('plant', -6.2, -4.8, 0); put('plant', 6.2, -4.8, 0); put('plant', 6.2, 3.5, 0); put('lamp', -6.2, 3.5, 0); }
+    else if (ki === 1) { put('rug', 0, 0.5, 0); const bd = put('bed', -5, -D + 1.05, 0); const bu = new THREE.Group(); bu.position.set(rx - 5, 0, rz - D + 2.4); scene.add(bu); regUse(bu, 'bed', {}); put('lamp', -3.6, -D + 0.7, 0); put('table', 2, 1.5, 0); put('chair', 0.7, 1.5, PI / 2); put('chair', 3.3, 1.5, -PI / 2); put('fridge', 3.2, -D + 0.7, 0); put('stove', 4.6, -D + 0.7, 0); put('sink', 6, -D + 0.7, 0); put('plant', -6.2, 4.5, 0); put('plant', 6.2, 4.5, 0); put('shelf', -6.2, 1, PI / 2); }
+    else { for (const x of [-5.6, -3.4, -1.2, 1.2, 3.4, 5.6]) put('shelf', x, -D + 0.95, 0); put('shelf', -6.3, -1, PI / 2); put('shelf', -6.3, 2.2, PI / 2); put('table', 3, 1.2, 0); put('table', 4.8, 1.2, 0); put('chair', 3.9, 2.5, PI); put('plant', 6.2, -4.6, 0); put('plant', 6.2, 4.6, 0); put('rug', 0, 1.5, 0); }
+    // exit door in the south wall
+    B(1.7, 2.7, 0.12, 0, 1.35, D - 0.2, 0x5a3a1f); const fr = new THREE.Mesh(new THREE.BoxGeometry(2.1, 3, 0.1), new THREE.MeshBasicMaterial({ color: 0xffd27a })); fr.position.set(0, 1.5, D - 0.12); fr.userData.noShadow = true; r.add(fr);
+    cySign('EXIT · ' + k.name, 3.2, 0.5, 0, 3.05, D - 0.3, Math.PI, '#222b3a', '#ffd27a', r, 36);
+    const eg = new THREE.Group(); eg.position.set(rx, 0, rz + D - 1.2); scene.add(eg); regUse(eg, 'plcyexit', {});
+    CY.rooms[ki] = { x: rx, z: rz };
+  });
 }
 function cyRefresh() { // show only the buildings near the player (draws stay low, triangles bounded)
   if (!CY.types) return; const rad = GQ.cur === 'low' ? 88 : 112, px = P.pos.x - CY.x, pz = P.pos.z - CY.z, r2 = rad * rad;
@@ -107,6 +143,7 @@ function cySpawn() {
   for (let n = 0; n < 6; n++) { const b = blocks[(n * 7 + 1) % blocks.length], side = n % 2 ? 1 : -1, c = mkCar(CY.x + b[0] + side * 34.6, CY.z + b[1] - 10 + n * 4, side > 0 ? 0 : Math.PI, cols[(n + 2) % cols.length], false, ['sedan', 'suv', 'hatch', 'sedan_sports'][n % 4], false); CY.parked.push(c); }
 }
 function cyClean() {
+  CY.in = null;
   for (const w of CY.walkers) scene.remove(w.M.g); CY.walkers.length = 0;
   for (const c of CY.cars.concat(CY.parked)) { if (inCar === c) continue; try { removeCar(c); } catch (e) { scene.remove(c.mesh); } } CY.cars.length = 0; CY.parked.length = 0;
   if (CY.job && CY.job.m && CY.grp) CY.grp.remove(CY.job.m); CY.job = null;
@@ -114,7 +151,7 @@ function cyClean() {
 function cyTick(dt) {
   CY.t += dt; const D = PLN.harbor;
   if (Math.hypot(P.pos.x - CY.x, P.pos.z - CY.z) > 600) { planetLeave(true); return; }
-  const lim = CY.lim; if (Math.abs(P.pos.x - CY.x) > lim) P.pos.x = CY.x + Math.sign(P.pos.x - CY.x) * lim; if (Math.abs(P.pos.z - CY.z) > lim) P.pos.z = CY.z + Math.sign(P.pos.z - CY.z) * lim;
+  const lim = CY.lim; if (!CY.in && Math.abs(P.pos.x - CY.x) > lim) P.pos.x = CY.x + Math.sign(P.pos.x - CY.x) * lim; if (!CY.in && Math.abs(P.pos.z - CY.z) > lim) P.pos.z = CY.z + Math.sign(P.pos.z - CY.z) * lim;
   scene.fog.near = 55; scene.fog.far = GQ.cur === 'low' ? 130 : 160;
   CY.refT -= dt; if (CY.refT <= 0 || Math.hypot(P.pos.x - CY.lx, P.pos.z - CY.lz) > 8) { CY.refT = 0.5; cyRefresh(); }
   // walkers
@@ -136,10 +173,19 @@ function cyJob() {
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), new THREE.MeshLambertMaterial({ color: 0xc58a3a })); box.position.y = 1.6; m.add(box); m.position.set(x - CY.x, 0, z - CY.z); CY.grp.add(m);
   CY.job = { x, z, m, pay: 150 + Math.round(d * 1.3), left: Math.round(d / 4.2 + 25) }; msg('📦 Delivery accepted: follow the green beam. Run, or grab a car (E)!', 4200);
 }
-function cyUse(f) {
+function cyUse(f, o) {
   if (f === 'plair') { if (PL.launch || PL.on) return; if (money < FLIGHT_PRICE) return msg('✈ Ticket to NEW HARBOR costs $' + FLIGHT_PRICE + '. Earn money with jobs first (G / phone)', 3500); money -= FLIGHT_PRICE; hud(); PL.launch = { t: 0, done: 0, go: () => cyGo(), a: '✈ Boarding… takeoff', b: '🛬 Landing in NEW HARBOR' }; msg('🎫 Ticket bought', 1500); }
   else if (f === 'plcyret') { if (PL.launch) return; PL.launch = { t: 0, done: 0, go: () => planetLeave(), a: '✈ Flying home…', b: '🛬 Landing at the home airport' }; }
   else if (f === 'plcyjob') cyJob();
+  else if (f === 'plcydoor') cyEnter(o);
+  else if (f === 'plcyexit') cyExit();
+}
+function cyEnter(d) {
+  if (inCar) return msg('Get out of the car first', 1800); const R = CY.rooms[d.kind]; if (!R) return;
+  CY.in = d; P.pos.set(R.x, 0.5, R.z + 2.2); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = 0; sfx('click'); msg('🚪 ' + ['Office', 'Apartment', 'Shop'][d.kind] + ' · press E at the exit door to leave', 3200);
+}
+function cyExit() {
+  const d = CY.in; if (!d) return; CY.in = null; P.pos.set(CY.x + d.ox + d.fx * 3.4, 0.5, CY.z + d.oz + d.fz * 3.4); P.vel.set(0, 0, 0); P.yaw = Math.atan2(-d.fx, -d.fz); P.pitch = 0; CY.lx = 1e9; sfx('click'); msg('Back on the street', 1500);
 }
 function cyGo() {
   cyBuild(); PL.ret = new V3(AIR.x, 0.5, AIR.z - 12); if (wanted) { wanted = 0; clearCops(); hudStars(); } try { setWeather('clear'); } catch (e) {}

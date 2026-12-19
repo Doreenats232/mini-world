@@ -57,7 +57,7 @@ function planetLeave(noTp) {
   if (!noTp) { const r = PL.ret || new V3(25, 1, 25); P.pos.set(r.x, r.y + 0.2, r.z); } P.vel.set(0, 0, 0); try { updateCity(); } catch (e) {} msg('🌍 Back on Earth', 2500);
 }
 function planetUse(f, o) {
-  if (f === 'plair' || f.startsWith('plcy')) return cyUse(f);
+  if (f === 'plair' || f.startsWith('plcy')) return cyUse(f, o);
   const D = PLN[o.id];
   if (f === 'plret') { if (PL.launch) return; PL.launch = { t: 0, done: 0, go: () => planetLeave(), a: '🚀 Liftoff: heading home', b: '🌍 Landing on Earth' }; }
   else if (f === 'plo2') { PL.o2 = 100; msg('🫧 Oxygen refilled', 1500); }
