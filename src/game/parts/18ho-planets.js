@@ -50,12 +50,14 @@ function planetGo(id) {
   msg('🌌 Welcome to ' + D.name + '. Watch your oxygen: the dome and lander refill it', 4500);
 }
 function planetLeave(noTp) {
+  if (PL.id === 'harbor') cyClean();
   const D = PLN[PL.id]; PL.on = 0; GRAV = 28; PL.jv = 11; if (D && D.grp) { D.grp.visible = false; if (D.earth) D.earth.visible = false; }
   for (const e of PL.mobs) { scene.remove(e.mesh); e.mesh.traverse(m => { const i = enemyMeshes.indexOf(m); if (i >= 0) enemyMeshes.splice(i, 1); }); } PL.mobs.length = 0;
   scene.fog.near = 60; scene.fog.far = 260; skyUni.clouds.value = GQ.cur === 'low' ? 0 : 1; $('mini').style.display = ''; plHud.style.display = 'none';
   if (!noTp) { const r = PL.ret || new V3(25, 1, 25); P.pos.set(r.x, r.y + 0.2, r.z); } P.vel.set(0, 0, 0); try { updateCity(); } catch (e) {} msg('🌍 Back on Earth', 2500);
 }
 function planetUse(f, o) {
+  if (f === 'plair' || f.startsWith('plcy')) return cyUse(f);
   const D = PLN[o.id];
   if (f === 'plret') { if (PL.launch) return; PL.launch = { t: 0, done: 0, go: () => planetLeave(), a: '🚀 Liftoff: heading home', b: '🌍 Landing on Earth' }; }
   else if (f === 'plo2') { PL.o2 = 100; msg('🫧 Oxygen refilled', 1500); }
@@ -85,6 +87,7 @@ function plTick(dt) {
   PL.t += dt; const L = PL.launch;
   if (L) { L.t += dt; plFade.style.display = 'flex'; plFade.style.opacity = L.t < 1.2 ? L.t / 1.2 : L.t < 3.6 ? 1 : Math.max(0, 1 - (L.t - 3.6) / 1.2); plFade.textContent = L.done ? L.b : L.a; if (!L.done && L.t >= 2.6) { L.done = 1; L.go(); } if (L.t >= 4.8) { PL.launch = null; plFade.style.display = 'none'; } }
   if (!PL.on) return;
+  if (PL.id === 'harbor') { cyTick(dt); return; }
   const D = PLN[PL.id]; if (Math.hypot(P.pos.x - D.x, P.pos.z - D.z) > 1500) { planetLeave(true); return; }
   const dome = Math.hypot(P.pos.x - D.dome.x, P.pos.z - D.dome.z) < D.dome.r, lander = Math.hypot(P.pos.x - D.x, P.pos.z - D.z) < 6;
   if (dome || lander) PL.o2 = Math.min(100, PL.o2 + 30 * dt); else PL.o2 = Math.max(0, PL.o2 - 0.55 * dt);
