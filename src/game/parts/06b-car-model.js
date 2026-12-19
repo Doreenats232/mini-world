@@ -55,7 +55,8 @@ function mkCarModel(typeName, col, driver) {
 }
 function animCar(c, dt, steer, thr, pT, rT, hb) {
   c.spin += c.speed * dt / c.wr; c.steerV += ((steer || 0) - c.steerV) * Math.min(1, dt * 8);
-  for (const w of c.wheels) { if (!(hb && !w.front)) w.spin.rotation.x = c.spin; if (w.front) w.pivot.rotation.y = Math.max(-0.55, Math.min(0.55, c.steerV * 0.45)); }
+  const sa = c.steerAUse ? c.steerA : null; c.steerAUse = false;
+  for (const w of c.wheels) { if (!(hb && !w.front)) w.spin.rotation.x = c.spin + (!w.front && c.ws ? c.ws : 0); if (w.front) w.pivot.rotation.y = sa !== null ? Math.max(-0.62, Math.min(0.62, sa)) : Math.max(-0.55, Math.min(0.55, c.steerV * 0.45)); }
   const k = Math.min(1, dt * 5); c.body.rotation.x += ((pT !== undefined ? pT : -(thr || 0) * 0.02) - c.body.rotation.x) * k; c.body.rotation.z += ((rT !== undefined ? rT : -c.steerV * Math.min(1, Math.abs(c.speed) / 15) * 0.05) - c.body.rotation.z) * k;
 }
 

@@ -16,27 +16,39 @@ function carFxTick(dt) {
   for (const p of puffs) { if (!p.m.visible) continue; p.t += dt; if (p.t >= p.life) { p.m.visible = false; continue; } const k = p.t / p.life; p.m.position.y += dt * 1.1; p.m.scale.setScalar(0.5 + k * 1.8); p.m.material.opacity = 0.45 * (1 - k); }
 }
 function carPhys(c, dt, thr, steer) {
-  const now = nowS();
-  if (c.vt === undefined || now - c.vt > 0.4) { c.vx = Math.sin(c.h) * (c.speed || 0); c.vz = Math.cos(c.h) * (c.speed || 0); c.camA = c.h; c.by = 0; c.bv = 0; c.yawV = 0; c.sk = 0; }
+  const now = nowS(), dm = carDims(c); ensureCockpit(c);
+  if (c.vt === undefined || now - c.vt > 0.4) { c.vx = Math.sin(c.h) * (c.speed || 0); c.vz = Math.cos(c.h) * (c.speed || 0); c.camA = c.h; c.by = 0; c.bv = 0; c.yawV = 0; c.sk = 0; c.gas = 0; c.brk = 0; c.steerA = 0; c.ws = 0; }
   c.vt = now;
   const fx = Math.sin(c.h), fz = Math.cos(c.h), rx = Math.cos(c.h), rz = -Math.sin(c.h);
   let vf = c.vx * fx + c.vz * fz, vl = c.vx * rx + c.vz * rz;
-  const hb = !!keys.Space, flat = 1 - 0.2 * (c.flats || 0), sp = Math.hypot(c.vx, c.vz);
-  // engine / brakes along the car's own direction
+  const hb = !!keys.Space || !!c.hold, flat = 1 - 0.2 * (c.flats || 0), vA = Math.abs(vf), eps = 1 / Math.max(dt, 1e-3), sgn = Math.sign(vf) || 0;
+  const surf = onRoad(c.pos.x, c.pos.z, 7.5) ? 1 : 0.62;            // tarmac grips, grass and dirt do not
+  // pedals: your foot needs a moment to press the throttle, the brake bites faster
+  const fwd = vf > 0.6, back = vf < -0.6;
+  const gasT = (thr > 0.1 && !back) ? thr : (thr < -0.1 && !fwd) ? -thr : 0, brkT = ((thr > 0.1 && back) || (thr < -0.1 && fwd)) ? Math.min(1, Math.abs(thr)) : 0;
+  if (gasT > 0) c.gasDir = thr > 0 ? 1 : -1;
+  c.gas += (gasT - c.gas) * Math.min(1, dt * (gasT > c.gas ? 4.2 : 9)); c.brk += (brkT - c.brk) * Math.min(1, dt * (brkT > c.brk ? 10 : 12));
+  const pw = (c.type === 'sport' || c.type === 'race') ? 1.3 : (c.type === 'suv' || c.type === 'delivery' || c.type === 'firetruck' || c.type === 'ambulance') ? 0.88 : 1;
   let a = 0;
-  if (thr > 0.1) a = vf < -0.5 ? 26 : 21 * flat * Math.min(1, thr); else if (thr < -0.1) a = vf > 0.5 ? -26 : -10;
-  else a = -Math.sign(vf) * Math.min(Math.abs(vf) / Math.max(dt, 1e-3), 6);
-  if (hb) a -= Math.sign(vf) * Math.min(Math.abs(vf) / Math.max(dt, 1e-3), 14);
-  a -= 0.8 * vf * Math.min(1, Math.abs(vf) / 10);
+  // engine: strong from a standstill, fading as the revs climb
+  if (c.gas > 0.01) { const d = c.gasDir || 1, avail = d > 0 ? 15 * pw * (1 - Math.min(1, vA / (46 * pw))) : 7 * (1 - Math.min(1, vA / 14)); a += d * c.gas * avail * flat * (0.75 + 0.25 * surf); }
+  // friction: rolling resistance (much worse on grass), air drag, engine braking when you lift off, brake pedal, handbrake
+  a -= sgn * Math.min(vA * eps, (surf === 1 ? 0.45 : 1.7) + 0.0115 * vA * vA + (c.gas < 0.05 ? 0.9 + 0.025 * vA : 0));
+  a -= sgn * Math.min(vA * eps, c.brk * 10.5 * surf);
+  if (hb) a -= sgn * Math.min(vA * eps, 7);
   vf += a * dt; vf = Math.max(-8, vf);
-  // grip: sideways velocity is killed fast, less so when cornering hard at speed or on the handbrake
-  const grip = hb ? 1.3 : 9 - 4.5 * Math.min(1, Math.abs(steer) * Math.abs(vf) / 24);
+  // grip: sideways velocity is killed fast, less so on the handbrake, on dirt, or when braking hard in a corner
+  const grip = (hb ? 1.3 : 9 - 4.5 * Math.min(1, Math.abs(steer) * vA / 24)) * surf * (1 - 0.3 * c.brk);
   const vlOld = vl; vl *= Math.exp(-grip * dt);
   const latAcc = (vl - vlOld) / Math.max(dt, 1e-3);
-  // steering (understeer at speed, extra rotation on handbrake)
-  const dir = Math.sign(vf) || 1, rate = steer * 2.1 * Math.min(1, Math.abs(vf) / 5) * dir / (1 + Math.abs(vf) / 38) * (hb && Math.abs(vf) > 5 ? 1.5 : 1) * (1 - 0.15 * (c.flats || 0));
+  // steering: the wheel angle follows your keys, the lock gets smaller with speed, the car turns like a real one (speed / wheelbase * tan(angle)) and the tyres limit how hard it can turn
+  const lock = 0.58 / (1 + (vA / 13) * (vA / 13)), stT = steer * lock, stR = Math.abs(stT) > Math.abs(c.steerA) ? 3.0 : 4.4;
+  c.steerA += Math.max(-stR * dt, Math.min(stR * dt, stT - c.steerA)); c.steerAUse = true;
+  const dir = vf >= 0 ? 1 : -1, hbk = hb && vA > 5 ? 1.5 : 1;
+  let rate = dir * vA / dm.wb * Math.tan(c.steerA) * hbk * (1 - 0.15 * (c.flats || 0)) * Math.min(1, vA / 1.5);
+  const cap = 9.8 * surf * hbk / Math.max(5, vA); rate = Math.max(-cap, Math.min(cap, rate));
   c.yawV += (rate - c.yawV) * Math.min(1, dt * 10);
-  c.h += c.yawV * dt + (c.pull || 0) * 0.14 * dt * Math.min(1, Math.abs(vf) / 8);
+  c.h += c.yawV * dt + (c.pull || 0) * 0.14 * dt * Math.min(1, vA / 8);
   // rebuild world velocity from the NEW heading so the car keeps sliding in the old direction
   const nfx = Math.sin(c.h), nfz = Math.cos(c.h), nrx = Math.cos(c.h), nrz = -Math.sin(c.h);
   c.vx = nfx * vf + nrx * vl; c.vz = nfz * vf + nrz * vl;
@@ -57,16 +69,18 @@ function carPhys(c, dt, thr, steer) {
   c.speed = c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h); engine(Math.abs(c.speed));
   // body: lean in corners, nose dip/lift, spring bounce
   c.bv += (-70 * c.by - 7 * c.bv) * dt; c.by += c.bv * dt;
-  const rollT = Math.max(-0.12, Math.min(0.12, -(latAcc * 0.006) - steer * Math.min(1, Math.abs(vf) / 20) * 0.04)), pitchT = Math.max(-0.07, Math.min(0.07, -a * 0.0028));
+  const rollT = Math.max(-0.12, Math.min(0.12, -(latAcc * 0.006) - c.yawV * vf * 0.0032)), pitchT = Math.max(-0.075, Math.min(0.075, -a * 0.0055));
+  c.ws = ((c.ws || 0) + ((c.gas > 0.7 && vA < 7 && pw >= 1) ? (7 - vA) * 2.0 * c.gas * (c.gasDir || 1) : 0) * dt) % 6.2832;
   c.mesh.position.copy(c.pos); c.mesh.rotation.y = c.h; animCar(c, dt, steer, thr, pitchT, rollT, hb);
-  c.body.position.y = c.by;
+  c.body.position.y = c.by; carLights(c, dt, hb, vf);
+  if (c.brk > 0.8 && vA > 10 && now - (c.sq || 0) > 0.3) { c.sq = now; sfx('brk', 0.35); }
   // skid marks + tyre smoke
-  const slide = Math.abs(vl) > 3.2 || (hb && Math.abs(vf) > 5) || (thr > 0.1 && vf < 0 && vf > -0.5) || (a < -20 && vf > 8);
+  const slide = Math.abs(vl) > 3.2 || (hb && Math.abs(vf) > 5) || (thr > 0.1 && vf < 0 && vf > -0.5) || (c.brk > 0.85 && vf > 14) || (c.gas > 0.9 && vA < 6 && vA > 0.5 && pw > 1.2);
   c.sk -= dt; c.skid = slide;
   c.dt2 = (c.dt2 || 0) - dt;
   if (!slide && Math.abs(c.speed) > 7 && !onRoad(c.pos.x, c.pos.z, 7.5) && c.dt2 <= 0) { c.dt2 = 0.07; c.mesh.updateMatrixWorld(true); for (const w of c.wheels) if (!w.front) { w.pivot.getWorldPosition(_wp); smokeAt(_wp.x, _wp.z, 0x8a7a5a); } }
   if (slide && c.sk <= 0) {
     c.sk = 0.05; c.mesh.updateMatrixWorld(true);
-    for (const w of c.wheels) { if (w.front && !(a < -20)) continue; w.pivot.getWorldPosition(_wp); skidAt(_wp.x, _wp.z, Math.atan2(c.vx, c.vz)); if (Math.random() < 0.5) smokeAt(_wp.x, _wp.z); }
+    for (const w of c.wheels) { if (w.front && !(c.brk > 0.85 && vf > 14)) continue; w.pivot.getWorldPosition(_wp); skidAt(_wp.x, _wp.z, Math.atan2(c.vx, c.vz)); if (Math.random() < 0.5) smokeAt(_wp.x, _wp.z); }
   }
 }

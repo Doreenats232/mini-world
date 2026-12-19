@@ -26,6 +26,8 @@ function sfx(n, v = 1) {
   if (!audio() || muted) return;
   switch (n) {
     case 'shoot': noise(0.14, 0.5 * v, 900, 'highpass'); tone(500, 70, 0.14, 'sawtooth', 0.3 * v); break;
+    case 'dooropen': noise(0.05, 0.3 * v, 1100); tone(240, 180, 0.05, 'square', 0.1 * v); break;
+    case 'door': noise(0.1, 0.55 * v, 320); tone(120, 60, 0.11, 'square', 0.22 * v); break;
     case 'punch': noise(0.08, 0.5 * v, 500); tone(140, 60, 0.1, 'square', 0.25 * v); break;
     case 'hit': tone(900, 400, 0.05, 'square', 0.12 * v); break;
     case 'place': tone(330, 220, 0.07, 'square', 0.18 * v); break;

@@ -29,7 +29,7 @@ function updateCarParts(c, dt) {
   if (c.hood) { const t = c.dead ? 0 : c.hp < 45 ? -0.95 : 0; c.hoodA += (t - c.hoodA) * k; c.hood.rotation.x = c.hoodA; }
   if (c.trunk) { c.trunkA += ((!c.dead && c.hp < 25 ? 0.8 : 0) - c.trunkA) * k; c.trunk.rotation.x = c.trunkA; }
   c.doorA += ((c.doorT > 0 ? 1 : 0) - c.doorA) * k;
-  for (const d of c.doors) if (d.pivot.parent) d.pivot.rotation.y = d.sx > 0 ? -1.05 * c.doorA : 0;
+  for (const d of c.doors) if (d.pivot.parent) d.pivot.rotation.y = d.sx > 0 ? -(c.doorOv != null ? c.doorOv : 1.05 * c.doorA) : 0;
 }
 function carGlassState(c) {
   const g = c.hp < 35 ? 2 : c.hp < 65 ? 1 : 0;

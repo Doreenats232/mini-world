@@ -16,7 +16,8 @@ function startEnter(c) {
 }
 function updateEnter(dt) {
   const e = enter, c = e.c; e.t += dt;
-  if (c.dead || dist2(P.pos, c.pos) > 14) { enter = null; return; }
+  if (c.dead || (dist2(P.pos, c.pos) > 14 && (c.bike || e.ph < 2))) { if (c.bike) enter = null; else carEnterAbort(e); return; }
+  if (!c.bike) { carEnterStep(e, dt); if (enter) tpCamera(); return; }
   if (e.ph === 0) {
     const dx = e.tgt.x - P.pos.x, dz = e.tgt.z - P.pos.z, d = Math.hypot(dx, dz);
     if (d < 0.35 || e.t > 2.5) { e.ph = 1; e.t = 0; e.face = Math.atan2(c.pos.x - P.pos.x, c.pos.z - P.pos.z); c.doorT = 1.0; }
@@ -27,13 +28,20 @@ function updateEnter(dt) {
 function updatePlayerModel(dt) {
   if (!SOLDIER) return;
   if (!pmod) { pmod = makeSoldier(null, 1.0); pmod.last = P.pos.clone(); pmod.face = 0; scene.add(pmod.root); }
-  const show = tpv && !inCar && !shopOpen && !A51.fly; pmod.root.visible = show;
-  if (!show) { pmod.last.copy(P.pos); return; }
+  const cs = carSeatState();
+  const show = (tpv && !inCar && !shopOpen && !A51.fly) || !!(cs && cs.visible); pmod.root.visible = show;
+  if (!show) { pmod.last.copy(P.pos); if (!cs || !cs.attached) carDetachPmod(); return; }
+  if (cs && cs.attached) {                                   // sitting in the car (or climbing in / out): the model rides on the car body
+    carAttachPmod(cs.c); pmod.root.position.copy(cs.lp); pmod.root.rotation.y = cs.ly; pmod.root.scale.setScalar(cs.sc); pmod.last.copy(P.pos);
+    soldAnim(pmod, 'Idle'); pmod.mixer.update(dt); armGun(pmod, _gv2.set(0, 0, 1), 0, false, null); carPose(pmod, cs.c, cs.k); return;
+  }
+  carDetachPmod();
   const dx = P.pos.x - pmod.last.x, dz = P.pos.z - pmod.last.z, sp = Math.hypot(dx, dz) / Math.max(dt, 0.001); pmod.last.copy(P.pos);
-  const armed = mode === 'fight' && !enter; if (armed && (cool > 0 || held)) pmod.aimT = 2.2; else pmod.aimT = Math.max(0, (pmod.aimT || 0) - dt);
-  let tg = pmod.face; if (enter && enter.face != null) tg = enter.face; else if (armed && pmod.aimT > 0) tg = P.yaw + Math.PI; else if (sp > 0.8) tg = Math.atan2(dx, dz);
-  let dr = tg - pmod.face; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); pmod.face += dr * Math.min(1, dt * 12);
+  const armed = mode === 'fight' && !enter && !cs; if (armed && (cool > 0 || held)) pmod.aimT = 2.2; else pmod.aimT = Math.max(0, (pmod.aimT || 0) - dt);
+  let tg = pmod.face; if (enter && enter.face != null) tg = enter.face; else if (leaving && leaving.face != null) tg = leaving.face; else if (armed && pmod.aimT > 0) tg = P.yaw + Math.PI; else if (sp > 0.8) tg = Math.atan2(dx, dz);
+  let dr = tg - pmod.face; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); pmod.face += dr * Math.min(1, dt * ((enter && enter.ph === 1) || leaving ? 14 : 12));
   pmod.root.position.set(P.pos.x, P.pos.y, P.pos.z); pmod.root.rotation.y = pmod.face;
   soldAnim(pmod, sp > 5 ? 'Run' : sp > 0.5 ? 'Walk' : 'Idle'); pmod.mixer.update(dt);
-  armGun(pmod, _gv2.set(Math.sin(pmod.face), 0, Math.cos(pmod.face)), P.pitch * 0.8, armed && pmod.aimT > 0, mode === 'fight' && !enter ? weapon : null);
+  armGun(pmod, _gv2.set(Math.sin(pmod.face), 0, Math.cos(pmod.face)), P.pitch * 0.8, armed && pmod.aimT > 0, armed ? weapon : null);
+  if (cs) carPose(pmod, cs.c, cs.k);
 }

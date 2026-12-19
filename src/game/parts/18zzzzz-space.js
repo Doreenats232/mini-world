@@ -14,7 +14,7 @@ function spN3(x, y, z) {
 function spFbm(x, y, z, o) { let a = 0.5, s = 0, f = 1; for (let i = 0; i < o; i++) { s += a * spN3(x * f, y * f, z * f); f *= 2.03; a *= 0.5; } return s; }
 const _sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, _mx = (a, b, t) => a + (b - a) * t;
 function spTexture(w, h, fn) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'), im = c.createImageData(w, h), px = im.data, out = [0, 0, 0, 255];
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); if (!c) return null; const im = c.createImageData(w, h), px = im.data, out = [0, 0, 0, 255];
   for (let j = 0; j < h; j++) { const th = (j + 0.5) / h * Math.PI, st = Math.sin(th), dy = Math.cos(th);
     for (let i = 0; i < w; i++) { const ph = (i + 0.5) / w * 6.28318, dx = -Math.cos(ph) * st, dz = Math.sin(ph) * st; out[3] = 255; fn(dx, dy, dz, out); const k = (j * w + i) * 4; px[k] = out[0]; px[k + 1] = out[1]; px[k + 2] = out[2]; px[k + 3] = out[3]; } }
   c.putImageData(im, 0, 0);
@@ -82,7 +82,7 @@ function ufoMoonLand() {
 }
 function spaceTick(dt) {
   const sd = skyUni.sunDir.value;
-  if (PL.on) { skyUni.space.value = PL.id === 'moon' ? 1 : 0; skyUni.moonDir.value.set(0, -1, 0); if (SP.on) spaceOff(); return; }
+  if (PL.on) { skyUni.space.value = PL.id === 'moon' ? 1 : 0; if (PL.id === 'harbor') skyUni.moonDir.value.set(-sd.x, -(sd.y - 0.05), -sd.z + 0.35).normalize(); else skyUni.moonDir.value.set(0, -1, 0); if (SP.on) spaceOff(); return; }
   const alt = Math.max(0, cam.position.y); SP.alt = alt;
   const kE = spS(500, 3500, alt), kS = spS(9000, 70000, alt); SP.k = kE; SP.kS = kS;
   _spm.set(-sd.x, -(sd.y - 0.05), -sd.z + 0.35).normalize(); if (kE > 0) _spm.lerp(SP.moonDir, kE).normalize();
