@@ -29,7 +29,7 @@ function cyLoadModel(file, cb) {
 function cyBake(scene0, par, cap, tweak) { // one InstancedMesh per sub-mesh, shared across every copy
   const parts = [];
   scene0.traverse(o => {
-    if (!o.isMesh) return; const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); if (tweak) tweak(geo);
+    if (!o.isMesh) return; const geo = o.geometry.clone(); for (const an of ['position', 'normal', 'uv']) { const at = geo.attributes[an]; if (at && !(at.array instanceof Float32Array)) { const f = new Float32Array(at.count * at.itemSize); for (let q = 0; q < at.count; q++) for (let c = 0; c < at.itemSize; c++) f[q * at.itemSize + c] = [at.getX, at.getY, at.getZ, at.getW][c].call(at, q); geo.setAttribute(an, new THREE.BufferAttribute(f, at.itemSize)); } } geo.applyMatrix4(o.matrixWorld); if (tweak) tweak(geo);
     const im = new THREE.InstancedMesh(geo, cyMat(o.material), cap); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.userData.noShadow = true; par.add(im); parts.push(im);
   });
   return parts;
