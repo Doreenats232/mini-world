@@ -136,32 +136,87 @@ addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.up
 // ---------- graphics: quality levels (Low/Med/High), sky dome with clouds + stars, sun shadows ----------
 const GQ = { cur: isTouch ? 'low' : 'med', t: 0, flag: 0 };
 try { const q = localStorage.getItem('mw_q'); if (q === 'low' || q === 'med' || q === 'high') GQ.cur = q; } catch (e) {}
+// Auto-adjust is OFF by default: your choice (Low / Medium / High) stays exactly as you set it.
+GQ.auto = 0; try { GQ.auto = localStorage.getItem('mw_qauto') === '1' ? 1 : 0; } catch (e) {}
+// Render resolution follows the quality you picked (Low 1x, Medium up to 1.5x, High up to 2x of your screen)
+function qualityPixelRatio(first) {
+  const base = Math.min(devicePixelRatio || 1, GQ.cur === 'high' ? (isTouch ? 1.5 : 2) : GQ.cur === 'med' ? 1.5 : 1);
+  return (!first && GQ.auto && PERF.pr) ? Math.min(base, PERF.pr) : base;
+}
 const INT = { dim: 0, tgt: 0, it: 0 };
 const sunOff = new THREE.Vector3(60, 100, 30), _c1 = new THREE.Color(), _c2 = new THREE.Color();
 const SKYTOP = { n: new THREE.Color(0x02040c), d: new THREE.Color(0x2f6fc4), k: new THREE.Color(0x3a3f78) };
-const skyUni = { top: { value: new THREE.Color(0x2f6fc4) }, hor: { value: new THREE.Color(0x87ceeb) }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 0.9, 0.6) }, night: { value: 0 }, t: { value: 0 }, clouds: { value: 1 }, cover: { value: 0 }, flash: { value: 0 } };
+const skyUni = { top: { value: new THREE.Color(0x2f6fc4) }, hor: { value: new THREE.Color(0x87ceeb) }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 0.9, 0.6) }, moonDir: { value: new THREE.Vector3(0, -1, 0) }, night: { value: 0 }, t: { value: 0 }, clouds: { value: 1 }, cover: { value: 0 }, flash: { value: 0 }, space: { value: 0 } };
+// ---- realistic sky colours: horizon + zenith follow the sun's height (sy = sin of sun elevation) ----
+const SKYRAMP = [
+  [-1.00, 0x03040a, 0x01020a], [-0.22, 0x05070f, 0x02040c], [-0.10, 0x1a1c3a, 0x070b22], [-0.04, 0x4a3b5e, 0x131c45],
+  [0.00, 0xe0865a, 0x24386f], [0.06, 0xf0b98a, 0x3b64a8], [0.18, 0xb6cfe6, 0x3f77c8], [0.50, 0xa9cdf0, 0x2f6fc4], [1.00, 0xa4cbf2, 0x2a69c0],
+];
+const SKYTOPC = new THREE.Color(0x2f6fc4), _rB = new THREE.Color(), _skyWhite = new THREE.Color(1, 1, 1);
+function skyRamp(sy, hor, top) {
+  let i = 0; while (i < SKYRAMP.length - 2 && sy > SKYRAMP[i + 1][0]) i++;
+  const a = SKYRAMP[i], b = SKYRAMP[i + 1], f = Math.min(1, Math.max(0, (sy - a[0]) / (b[0] - a[0])));
+  hor.setHex(a[1]).lerp(_rB.setHex(b[1]), f); top.setHex(a[2]).lerp(_rB.setHex(b[2]), f);
+}
+// sunlight colour: deep orange at the horizon, warm white high up
+function sunColorAt(sy, out) { const t = Math.min(1, Math.max(0, sy / 0.45)); out.setRGB(1, 0.42 + 0.56 * Math.pow(t, 0.6), 0.16 + 0.76 * Math.pow(t, 0.8)); }
 const skyMat = new THREE.ShaderMaterial({
   uniforms: skyUni, side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w; }',
-  fragmentShader: `uniform vec3 top, hor, sunDir, sunCol; uniform float night, t, clouds, cover, flash; varying vec3 vD;
+  fragmentShader: `uniform vec3 top, hor, sunDir, sunCol, moonDir; uniform float night, t, clouds, cover, flash, space; varying vec3 vD;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
 void main(){
   vec3 d = normalize(vD); float y = d.y;
-  vec3 c = y > 0.0 ? mix(hor, top, pow(clamp(y, 0.0, 1.0), 0.5)) : hor;
-  float sd = max(dot(d, sunDir), 0.0);
-  if (y > -0.05) c += sunCol * (pow(sd, 700.0) * 3.0 + pow(sd, 18.0) * 0.3);
-  float md = max(dot(d, -sunDir), 0.0); c += vec3(0.8, 0.85, 1.0) * pow(md, 1500.0) * 2.0 * night * step(0.0, y);
-  if (clouds > 0.5 && y > 0.02) {
+  float se = sunDir.y, air = 1.0 - space, sd = max(dot(d, sunDir), 0.0);
+  float yy = clamp(y, 0.0, 1.0);
+  vec3 c = y > 0.0 ? mix(hor, top, pow(yy, 0.42)) : hor;
+  c *= mix(1.0, 0.02, space);
+  float tw = 1.0 - smoothstep(0.0, 0.5, abs(se));
+  float low = exp(-max(y, 0.0) * 4.5);
+  c += sunCol * (pow(sd, 6.0) * (0.16 + 0.55 * tw) * low + pow(sd, 2.0) * 0.2 * tw * low) * air;
+  c += sunCol * pow(sd, 36.0) * 0.45 * air;
+  if (y > -0.08 || space > 0.5) c += sunCol * (smoothstep(0.9995, 0.9999, sd) * 7.0 + pow(sd, 500.0) * 1.5 + pow(sd, 90.0) * 0.18 * air);
+  if (clouds > 0.5 && y > 0.02 && space < 0.95) {
     vec2 p = d.xz / (y + 0.3) * 1.5 + vec2(t * 0.012, 0.0);
     float f = n(p) * 0.55 + n(p * 2.1) * 0.3 + n(p * 4.3) * 0.15;
-    float m = smoothstep(0.5 - 0.35 * cover, 0.78 - 0.3 * cover, f) * smoothstep(0.02, 0.18, y);
-    vec3 cc = mix(vec3(0.82, 0.86, 0.95), vec3(1.0), f) * (1.0 - night * 0.88) * (1.0 - 0.45 * cover);
-    cc += sunCol * 0.18 * pow(sd, 5.0);
-    c = mix(c, cc, m * 0.9);
+    float m = smoothstep(0.5 - 0.35 * cover, 0.78 - 0.3 * cover, f) * smoothstep(0.02, 0.18, y) * air;
+    vec3 under = mix(vec3(0.55, 0.62, 0.76), vec3(1.0), f);
+    vec3 cc = under * mix(vec3(1.0), sunCol * 0.85 + 0.25, 0.6) * (1.0 - night * 0.9) * (1.0 - 0.45 * cover);
+    cc += sunCol * (0.2 * pow(sd, 5.0) + 0.5 * pow(sd, 14.0) * (1.0 - f));
+    c = mix(c, cc, m * 0.92);
   }
-  if (night > 0.02 && y > 0.0) { vec2 sp = floor(d.xz / (y + 0.3) * 80.0); c += vec3(step(0.9972, h(sp)) * smoothstep(0.0, 0.25, y) * night); }
-  c += vec3(0.75, 0.8, 1.0) * flash * 0.8; c = mix(c, hor, cover * 0.35 * step(0.0, y));
+  float sv = max(night, space);
+  if (sv > 0.02) {
+    vec3 sp = d * 140.0, id = floor(sp), fr = fract(sp) - 0.5;
+    float r = h3(id), star = step(0.985, r);
+    vec3 off = vec3(h3(id + 1.7), h3(id + 3.1), h3(id + 5.3)) - 0.5;
+    float dd = length(fr - off * 0.6), br = pow(h3(id + 9.9), 3.0) * 1.6 + 0.25, tl = 0.78 + 0.22 * sin(t * 2.0 + r * 60.0);
+    vec3 stc = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.9, 0.75), h3(id + 2.2));
+    c += stc * star * (1.0 - smoothstep(0.0, 0.17, dd)) * br * tl * sv * clamp(smoothstep(-0.02, 0.1, y) + space, 0.0, 1.0);
+    vec3 mwAxis = normalize(vec3(0.3, 0.9, 0.35));
+    float bq = dot(d, mwAxis) * 3.2, band = exp(-bq * bq), mw = n3(d * 7.0) * 0.6 + n3(d * 17.0) * 0.4;
+    c += vec3(0.55, 0.6, 0.82) * band * mw * 0.2 * sv * clamp(smoothstep(0.0, 0.15, y) + space, 0.0, 1.0);
+  }
+  float md = dot(d, moonDir);
+  if (md > 0.97) {
+    float mr = 0.0227;
+    vec3 tx = normalize(cross(moonDir, vec3(0.0, 1.0, 0.0001))), ty = cross(tx, moonDir);
+    vec2 o = vec2(dot(d, tx), dot(d, ty)) / sin(mr);
+    float rr = length(o), disc = 1.0 - smoothstep(0.96, 1.0, rr);
+    vec3 nrm = tx * o.x + ty * o.y - moonDir * sqrt(max(0.0, 1.0 - rr * rr));
+    float lit = clamp(dot(nrm, sunDir) * 1.25, 0.0, 1.0);
+    float m = n3(vec3(o * 2.4, 1.7)) * 0.62 + n3(vec3(o * 7.0, 4.1)) * 0.38;
+    vec3 mc = mix(vec3(0.5), vec3(0.93), smoothstep(0.38, 0.62, m)) * (0.9 + 0.2 * n3(vec3(o * 15.0, 9.0)));
+    float vis = max(smoothstep(-0.04, 0.03, y), space);
+    c = mix(c, mc * (0.035 + lit), disc * vis * (0.6 + 0.4 * max(night, space)));
+    c += vec3(0.7, 0.78, 1.0) * pow(max(md, 0.0), 220.0) * 0.35 * lit * max(night, space) * vis;
+  }
+  c += vec3(0.75, 0.8, 1.0) * flash * 0.8; c = mix(c, hor, cover * 0.35 * step(0.0, y) * air);
   gl_FragColor = vec4(c, 1.0);
 }`
 });
@@ -179,13 +234,14 @@ function applyQuality(first) {
   skyUni.clouds.value = q === 'low' ? 0 : 1;
   if (!first) scene.traverse(o => { const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { x.needsUpdate = true; }); });
   GQ.flag = 0; GQ.t = 0;
-  try { localStorage.setItem('mw_q', q); } catch (e) {}
+  ren.setPixelRatio(qualityPixelRatio(first)); ren.setSize(innerWidth, innerHeight);
+  if (!GQ.autoChange) { try { localStorage.setItem('mw_q', q); } catch (e) {} }
   if (GQ.btn) GQ.btn.textContent = '🎨' + ({ low: 'L', med: 'M', high: 'H' })[q];
 }
 function setupGfxButton() {
   try {
     const b = document.createElement('button'); b.id = 'gfx'; b.title = 'Graphics quality'; b.className = 'tbtn';
-    b.addEventListener('click', () => { GQ.cur = GQ.cur === 'low' ? 'med' : GQ.cur === 'med' ? 'high' : 'low'; applyQuality(false); if (typeof msg === 'function') msg('Graphics: ' + GQ.cur.toUpperCase(), 1200); });
+    b.addEventListener('click', () => { GQ.cur = GQ.cur === 'low' ? 'med' : GQ.cur === 'med' ? 'high' : 'low'; PERF.pr = 0; applyQuality(false); if (typeof msg === 'function') msg('Graphics: ' + GQ.cur.toUpperCase(), 1200); });
     (document.getElementById('toolbar') || document.body).appendChild(b); GQ.btn = b;
   } catch (e) {}
 }
@@ -195,11 +251,12 @@ function skyTick(dt, day, dusk, sy, a) {
   const px = (typeof P !== 'undefined' && P.pos) ? P.pos.x : 0, pz = (typeof P !== 'undefined' && P.pos) ? P.pos.z : 0, step = 120 / sun.shadow.mapSize.x, cx = Math.round(px / step) * step, cz = Math.round(pz / step) * step;
   sunOff.set(Math.sin(a) * 100, sy * 100 + 5, 30); sun.target.position.set(cx, 0, cz); sun.position.set(cx + sunOff.x, sunOff.y, cz + sunOff.z); sun.target.updateMatrixWorld();
   skyUni.hor.value.copy(scene.fog.color);
-  _c1.copy(SKYTOP.n).lerp(SKYTOP.d, day); skyUni.top.value.copy(_c1).lerp(SKYTOP.k, dusk * 0.8);
+  skyUni.top.value.copy(SKYTOPC);
   skyUni.sunDir.value.set(Math.sin(a), sy + 0.05, 0.3).normalize();
-  skyUni.sunCol.value.setRGB(1, 0.92 - 0.45 * dusk, 0.7 - 0.5 * dusk).multiplyScalar(Math.min(1, day * 1.5 + dusk));
-  skyUni.night.value = 1 - day; skyUni.t.value += dt;
-  sun.color.setRGB(1, 0.97 - 0.3 * dusk, 0.9 - 0.5 * dusk);
+  sunColorAt(sy, skyUni.sunCol.value); skyUni.sunCol.value.multiplyScalar(Math.min(1, Math.max(0, (sy + 0.07) / 0.07)));
+  { const nt = Math.min(1, Math.max(0, (0.02 - sy) / 0.22)); skyUni.night.value = nt * nt * (3 - 2 * nt); }
+  skyUni.t.value += dt;
+  sunColorAt(sy, sun.color);
   skyMesh.position.copy(cam.position);
   weatherTick(dt, day);
   if (INT.dim > 0.001) { sun.intensity *= 1 - 0.88 * INT.dim; hemi.intensity *= 1 - 0.5 * INT.dim; }
@@ -1065,7 +1122,7 @@ function blockRay(o, d, far) {
   return null;
 }
 function queueSave() { clearTimeout(saveT); saveT = setTimeout(save, 400); }
-function save() { if (net.noSave || PL.on) return; try { localStorage.setItem('mw_save', JSON.stringify({ b: [...blockMeshes.values()].map(m => [m.userData.cx, m.userData.cy, m.userData.cz, m.userData.c]), p: [P.pos.x, P.pos.y, P.pos.z, P.yaw], k: kills, m: money, u: up, sg: hasShotgun, f: [...furn.values()].map(o => [o.cx, o.cy, o.cz, o.f, o.rot]) })); } catch (e) {} }
+function save() { if (net.noSave || PL.on) return; try { localStorage.setItem('mw_save', JSON.stringify({ b: [...blockMeshes.values()].map(m => [m.userData.cx, m.userData.cy, m.userData.cz, m.userData.c]), p: (A51.fly && P.pos.y > 30) ? [AX, 0, AZ + 10, P.yaw] : [P.pos.x, P.pos.y, P.pos.z, P.yaw], k: kills, m: (typeof ADMIN !== 'undefined' && ADMIN && ADMIN.on) ? ADMIN.money : money, u: up, sg: hasShotgun, f: [...furn.values()].map(o => [o.cx, o.cy, o.cz, o.f, o.rot]) })); } catch (e) {} }
 setInterval(() => save(), 10000); addEventListener('beforeunload', save);
 
 // ---------- player ----------
@@ -1092,6 +1149,7 @@ selBlock(0);
 let msgT = 0;
 function msg(t, ms = 1800) { const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(msgT); msgT = setTimeout(() => m.style.display = 'none', ms); }
 function hurt(n, force) {
+  if (typeof ADMIN !== 'undefined' && ADMIN && ADMIN.on) return;
   if ((inCar && !force) || shopOpen) return;
   P.hp -= n; lastHurt = clock; flashV = 0.45; sfx('hurt');
   if (P.hp <= 0) { wanted = 0; clearCops(); hudStars(); P.hp = maxHp(); P.pos.set(25, 1, 25); P.vel.set(0, 0, 0); msg('YOU DIED'); sfx('die'); flashV = 0.8; }
@@ -2374,10 +2432,12 @@ function updateSky(dt) {
   dayT = (dayT + dt / 300) % 1;
   const a = dayT * Math.PI * 2, sy = -Math.cos(a);
   const day = Math.min(1, Math.max(0, (sy + 0.15) / 0.4)), dusk = Math.max(0, 1 - Math.abs(sy) / 0.3) * 0.6;
-  cTmp.copy(cNight).lerp(cDay, day).lerp(cDusk, dusk);
+  skyRamp(sy, cTmp, SKYTOPC);
   dayLight = day; scene.background.copy(cTmp); scene.fog.color.copy(cTmp);
-  sun.intensity = 0.05 + 1.15 * day;
-  hemi.intensity = 0.28 + 0.82 * day;
+  { const sk = Math.min(1, Math.max(0, (sy + 0.03) / 0.4));
+    sun.intensity = 0.05 + 1.2 * Math.pow(sk, 0.8);
+    hemi.intensity = 0.26 + 0.86 * Math.pow(sk, 0.7);
+    hemi.color.copy(SKYTOPC).lerp(_skyWhite, 0.45); hemi.groundColor.setHex(0x5a6150).multiplyScalar(0.25 + 0.75 * sk); }
   skyTick(dt, day, dusk, sy, a);
   lampUpdate(day); if (typeof glbSkyTick === 'function') glbSkyTick(day);
   for (const k in matCache) matCache[k].emissiveIntensity = (1 - day) * 1.1;
@@ -2634,6 +2694,7 @@ function spawnUpper(b) {
 const cops = [], copRay = new THREE.Raycaster();
 function hudStars() { const el = $('stars'); el.style.display = wanted ? 'block' : 'none'; el.textContent = '★'.repeat(wanted) + '☆'.repeat(3 - wanted); }
 function crime(n, why, key, cap = 3) {
+  if (typeof ADMIN !== 'undefined' && ADMIN && ADMIN.on) return;
   if (key) { if (clock - (crimeCD[key] || -99) < 8) return; crimeCD[key] = clock; }
   const before = wanted; wanted = Math.max(wanted, Math.min(cap, wanted + n)); lastCrime = clock; calmT = 0;
   if (wanted > before) { hudStars(); msg('WANTED: ' + why, 1800); sfx('siren'); }
@@ -3744,7 +3805,7 @@ EXTRA_PLACES.push({ x: AX, z: AZ + 44, type: 'area51', name: 'AREA 51', b: null 
 // ---------------- fly the UFO ----------------
 function ufoToggle() {
   const u = A51.ufo.position;
-  if (!A51.fly) { if (A51.pass <= 0) return msg('🛸 Need a pass to touch the UFO', 2000); A51.fly = 1; A51.fv = new V3(); A51.lastP = null; solids.delete(A51.uk.k); msg('🛸 WASD fly · look up/down to climb · Space up · C down · Shift boost · E land', 5000); return; }
+  if (!A51.fly) { if (A51.pass <= 0) return msg('🛸 Need a pass to touch the UFO', 2000); A51.fly = 1; A51.fv = new V3(); A51.lastP = null; SP.home = P.pos.clone(); SP.ufoHome = u.clone(); solids.delete(A51.uk.k); msg('🛸 WASD fly · look up and hold W to climb · Shift boost · fly high enough to reach SPACE and the MOON · E land', 6000); return; }
   if (u.y > 7) return msg('🛸 Too high to land: descend first', 2000);
   A51.fly = 0; A51.uy = Math.max(2.6, u.y); P.pos.set(AX + u.x, 0, AZ + u.z + 6.4); P.vel.set(0, 0, 0); msg('🛸 Landed', 1500);
 }
@@ -3752,10 +3813,10 @@ function ufoStep(dt) {
   const u = A51.ufo.position, W = new V3(AX + u.x, u.y, AZ + u.z);
   if (A51.lastP && P.pos.distanceTo(A51.lastP) > 4) { A51.fly = 0; A51.uy = Math.max(2.6, u.y); return; }
   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - joy.y, s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x, vv = (keys.Space ? 1 : 0) - ((keys.KeyC || keys.ControlLeft) ? 1 : 0);
-  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), sp = (keys.ShiftLeft ? 95 : 44), cp = Math.cos(P.pitch), sp2 = Math.sin(P.pitch);
+  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), sp = (keys.ShiftLeft ? 95 : 44) * ufoBoost(u.y, W), cp = Math.cos(P.pitch), sp2 = Math.sin(P.pitch);
   const want = new V3(-sy * cp * f + cy * s, sp2 * f + vv * 0.7, -cy * cp * f - sy * s).multiplyScalar(sp);
   A51.fv.lerp(want, Math.min(1, dt * 2.5));
-  W.addScaledVector(A51.fv, dt); W.x = Math.max(-1150, Math.min(1150, W.x)); W.z = Math.max(-1150, Math.min(1150, W.z)); W.y = Math.max(2.6, Math.min(400, W.y));
+  W.addScaledVector(A51.fv, dt); if (W.y < 600) { W.x = Math.max(-1150, Math.min(1150, W.x)); W.z = Math.max(-1150, Math.min(1150, W.z)); } W.y = Math.max(2.6, Math.min(SP.ceil, W.y));
   u.set(W.x - AX, W.y, W.z - AZ); A51.ufo.rotation.z = -s * 0.25; A51.ufo.rotation.x = f * 0.12;
   P.pos.set(W.x, W.y - 1.2, W.z); P.vel.set(0, 0, 0); P.ground = true; A51.lastP = P.pos.clone();
   cam.position.set(W.x - sy * cp * 20, Math.max(1.5, W.y - sp2 * 20 + 6), W.z - cy * cp * 20); cam.rotation.set(P.pitch, P.yaw, 0);
@@ -3860,7 +3921,7 @@ function buildPlanet(id) {
   for (let i = 0; i < 36; i++) { const a = Math.random() * 6.283, r = rnd(28, 330), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x - 28, z + 6) < 16) continue; const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), new THREE.MeshStandardMaterial({ color: D.rock, emissive: D.rock, emissiveIntensity: 0.7, roughness: 0.2 })); m.scale.y = 1.5; m.position.set(x, 0.9, z); g.add(m);
     const ug = new THREE.Group(); ug.position.set(D.x + x, 0, D.z + z); scene.add(ug); const o = { id, m, cd: 0 }; regUse(ug, 'plnode', o); D.nodes.push(o); }
   if (typeof glbUpgradePlanet === 'function') glbUpgradePlanet(id, D);
-  if (moon) { const t = mkTex(128, 128, (c, w, h) => { c.fillStyle = '#1f5fb0'; c.fillRect(0, 0, w, h); c.fillStyle = '#3f9a52'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 8 + Math.random() * 16, 0, 6.283); c.fill(); } c.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 10; i++) { c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 14, 4, 0, 0, 6.283); c.fill(); } }); const e = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 16), new THREE.MeshBasicMaterial({ map: t, fog: false })); e.visible = false; scene.add(e); D.earth = e; }
+  if (moon) { const t = mkTex(128, 128, (c, w, h) => { c.fillStyle = '#1f5fb0'; c.fillRect(0, 0, w, h); c.fillStyle = '#3f9a52'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 8 + Math.random() * 16, 0, 6.283); c.fill(); } c.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 10; i++) { c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 14, 4, 0, 0, 6.283); c.fill(); } }); const e = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 16), new THREE.MeshBasicMaterial({ map: (typeof spaceEarthTexture === 'function' && spaceEarthTexture()) || t, fog: false })); e.visible = false; scene.add(e); D.earth = e; }
   return D;
 }
 USEN.nasarocket = 'launch rocket'; USEN.plret = 'return to Earth'; USEN.plo2 = 'refill oxygen'; USEN.plnode = 'collect crystal';
@@ -3937,8 +3998,8 @@ function perfTick(dt) {
   if (!PERF.m || PERF.m-- <= 0) { PERF.m = 3; let c = 0; scene.traverse(o => { if (o.isMesh) c++; }); PERF.meshes = c; }
   perfEl.textContent = 'FPS ' + Math.round(n / PERF.t) + '  frame ' + (PERF.sf / n).toFixed(0) + 'ms (worst ' + PERF.mx.toFixed(0) + ')  JS ' + (PERF.sj / n).toFixed(1) + 'ms\ncalls ' + i.render.calls + '  tris ' + Math.round(i.render.triangles / 1000) + 'k  geo ' + i.memory.geometries + '  tex ' + i.memory.textures + '  meshes ' + PERF.meshes + '\ncitizens ' + citizens.length + '  cars ' + cars.length + '  enemies ' + enemies.length + '  cops ' + cops.length;
   const fps = n / PERF.t; PERF.slow = fps < 32 ? (PERF.slow || 0) + 1 : 0; PERF.cool = (PERF.cool || 0) - 1;
-  if (PERF.slow >= 3 && PERF.cool <= 0 && PERF.sj / n < 25) { PERF.cool = 8; PERF.slow = 0;
-    if (GQ.cur !== 'low') { GQ.cur = 'low'; applyQuality(false); msg('⚡ Slow GPU detected: graphics set to LOW', 3000); }
+  if (GQ.auto && PERF.slow >= 3 && PERF.cool <= 0 && PERF.sj / n < 25) { PERF.cool = 8; PERF.slow = 0;
+    if (GQ.cur !== 'low') { GQ.cur = 'low'; GQ.autoChange = 1; applyQuality(false); GQ.autoChange = 0; msg('⚡ Slow GPU detected: graphics set to LOW', 3000); }
     else if ((PERF.pr || Math.min(devicePixelRatio, 2)) > 0.6) { PERF.pr = Math.max(0.6, (PERF.pr || Math.min(devicePixelRatio, 2)) * 0.8); ren.setPixelRatio(PERF.pr); ren.setSize(innerWidth, innerHeight); msg('⚡ Slow GPU: render sharpness lowered', 2500); } }
   PERF.t = 0; PERF.n = 0; PERF.sj = 0; PERF.sf = 0; PERF.mx = 0;
 }
@@ -5038,11 +5099,12 @@ const GLBW = (() => {
   function wantsInterior(b) {
     if (!b.glbKey || !GLB.baked.bld[b.glbKey]) return true;
     if (!b.int) return false;
-    if (b.int.door && b.int.door.open > 0.04) return true;
-    const hw = b.w * 0.5 + 1.0, hd = b.d * 0.5 + 1.0;
+    // Keep the real 3D building while you walk up to it. Only swap to the walk-in shell
+    // when you are really entering: inside the footprint, camera inside, or standing at the door.
+    const hw = b.w * 0.5 - 0.25, hd = b.d * 0.5 - 0.25;
     if (Math.abs(P.pos.x - b.x) < hw && Math.abs(P.pos.z - b.z) < hd) return true;
-    if (Math.abs(cam.position.x - b.x) < b.w * 0.5 + 0.55 && Math.abs(cam.position.z - b.z) < b.d * 0.5 + 0.55) return true;
-    if (!inCar && P.pos.y < 5 && Math.abs(P.pos.x - b._dx) < 5.0 && Math.abs(P.pos.z - b._dz) < 5.0) return true;
+    if (Math.abs(cam.position.x - b.x) < b.w * 0.5 - 0.1 && Math.abs(cam.position.z - b.z) < b.d * 0.5 - 0.1) return true;
+    if (!inCar && P.pos.y < 5 && Math.abs(P.pos.x - b._dx) < 2.0 && Math.abs(P.pos.z - b._dz) < 2.0) return true;
     return false;
   }
 
@@ -5945,6 +6007,145 @@ function glbFrameTick(dt) {
   }
 }
 
+// ---------- ADMIN MODE (toggle: F9 or the button in the gear panel) ----------
+// While on: no damage, no wanted level / police, unlimited money, every pass and clearance unlocked.
+// Your real money is kept aside and restored when you turn it off.
+var ADMIN = { on: 0, money: 0 };
+(function () {
+  const pill = document.createElement('div');
+  pill.textContent = 'ADMIN';
+  pill.style.cssText = 'position:fixed;left:14px;top:150px;z-index:50;padding:4px 10px;border-radius:999px;background:#d4112e;color:#fff;font:700 12px system-ui,sans-serif;letter-spacing:1px;display:none;pointer-events:none';
+  document.body.appendChild(pill);
+  const label = () => { const b = $('adminbtn'); if (b) b.textContent = 'Admin mode: ' + (ADMIN.on ? 'ON' : 'OFF'); pill.style.display = ADMIN.on ? 'block' : 'none'; };
+  window.adminSet = function (on) {
+    on = on ? 1 : 0; if (on === ADMIN.on) { label(); return; }
+    if (on) { ADMIN.money = money; ADMIN.on = 1; } else { ADMIN.on = 0; money = ADMIN.money; }
+    try { localStorage.setItem('mw_admin', on ? '1' : '0'); } catch (e) {}
+    try { hud(); } catch (e) {}
+    label(); msg(on ? 'ADMIN MODE ON: invincible, no police, free everything' : 'Admin mode off', 2200);
+  };
+  window.adminTick = function (dt) {
+    if (!ADMIN.on) return;
+    money = 999999999;
+    P.hp = maxHp();
+    if (wanted) { wanted = 0; hudStars(); }
+    if (cops.length) clearCops();
+    try { A51.pass = Math.max(A51.pass, 3600); NASA.badge = 1; if (PL.on) PL.o2 = 100; } catch (e) {}
+  };
+  addEventListener('keydown', e => { if (e.key === 'F9') { e.preventDefault(); adminSet(!ADMIN.on); } });
+  const btn = $('adminbtn'); if (btn) btn.addEventListener('click', () => adminSet(!ADMIN.on));
+  let was = '0'; try { was = localStorage.getItem('mw_admin') || '0'; } catch (e) {}
+  label(); if (was === '1') setTimeout(() => adminSet(1), 600);
+})();
+
+// ---------- SPACE: fly the UFO up out of the atmosphere, see the round Earth and the Moon, fly to the Moon and land (no NASA needed) ----------
+// Units are metres. The Earth globe is scaled down (radius 40 km) so you can really fly out to see it.
+const SP = { R: 40000, moonR: 5000, moonD: 220000, ceil: 400000, k: 0, kS: 0, alt: 0, on: 0, earth: null, clouds: null, atmo: null, moon: null, earthTex: null, hud: null, home: null, ufoHome: null, landing: 0, tip: 0, near: 0.1, far: 320, hudT: 0 };
+SP.moonDir = new V3(0.62, 0.52, -0.58).normalize();
+SP.moonC = SP.moonDir.clone().multiplyScalar(SP.moonD);
+const _spm = new V3(), _spw = new THREE.Color(), spS = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// 3D value noise for the procedural planets
+const _nh = (x, y, z) => { let q = (x * 374761393 + y * 668265263 + z * 2147483647) | 0; q = Math.imul(q ^ (q >>> 13), 1274126177); return ((q ^ (q >>> 16)) >>> 0) / 4294967296; };
+function spN3(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf), L = (a, b, t) => a + (b - a) * t;
+  return L(L(L(_nh(xi, yi, zi), _nh(xi + 1, yi, zi), u), L(_nh(xi, yi + 1, zi), _nh(xi + 1, yi + 1, zi), u), v), L(L(_nh(xi, yi, zi + 1), _nh(xi + 1, yi, zi + 1), u), L(_nh(xi, yi + 1, zi + 1), _nh(xi + 1, yi + 1, zi + 1), u), v), w);
+}
+function spFbm(x, y, z, o) { let a = 0.5, s = 0, f = 1; for (let i = 0; i < o; i++) { s += a * spN3(x * f, y * f, z * f); f *= 2.03; a *= 0.5; } return s; }
+const _sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, _mx = (a, b, t) => a + (b - a) * t;
+function spTexture(w, h, fn) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'), im = c.createImageData(w, h), px = im.data, out = [0, 0, 0, 255];
+  for (let j = 0; j < h; j++) { const th = (j + 0.5) / h * Math.PI, st = Math.sin(th), dy = Math.cos(th);
+    for (let i = 0; i < w; i++) { const ph = (i + 0.5) / w * 6.28318, dx = -Math.cos(ph) * st, dz = Math.sin(ph) * st; out[3] = 255; fn(dx, dy, dz, out); const k = (j * w + i) * 4; px[k] = out[0]; px[k + 1] = out[1]; px[k + 2] = out[2]; px[k + 3] = out[3]; } }
+  c.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+function spaceEarthTexture() {
+  if (SP.earthTex) return SP.earthTex;
+  const big = GQ.cur !== 'low';
+  SP.earthTex = spTexture(big ? 1024 : 512, big ? 512 : 256, (dx, dy, dz, o) => {
+    const e = spFbm(dx * 2.3 + 11, dy * 2.3 + 5, dz * 2.3 + 3, big ? 5 : 4) + 0.22 * Math.max(0, (dy - 0.6) / 0.4);
+    const lat = Math.abs(dx * 0.28 + dy * 0.2 + dz * 0.94), moist = spFbm(dx * 3.1 + 40, dy * 3.1 + 40, dz * 3.1 + 40, 3);
+    let r, g, b;
+    if (e < 0.5) { const dep = Math.min(1, (0.5 - e) / 0.2); r = 8 + 36 * (1 - dep); g = 38 + 88 * (1 - dep); b = 96 + 76 * (1 - dep); }
+    else {
+      const dry = _sm(0.52, 0.4, moist) * (1 - _sm(0.55, 0.8, lat)), hi = _sm(0.62, 0.74, e);
+      r = _mx(_mx(52, 168, dry), 124, hi); g = _mx(_mx(112, 142, dry), 112, hi); b = _mx(_mx(54, 88, dry), 98, hi);
+    }
+    const ice = _sm(0.8, 0.9, lat + (e >= 0.5 ? 0.03 : 0) + spN3(dx * 9, dy * 9, dz * 9) * 0.05);
+    o[0] = _mx(r, 240, ice); o[1] = _mx(g, 245, ice); o[2] = _mx(b, 250, ice);
+  });
+  return SP.earthTex;
+}
+function buildSpace() {
+  if (SP.earth) return;
+  const R = SP.R, tex = spaceEarthTexture();
+  SP.earth = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshLambertMaterial({ map: tex }));
+  SP.earth.position.set(0, -R - 60, -400);
+  const ct = spTexture(512, 256, (dx, dy, dz, o) => { const a = _sm(0.52, 0.74, spFbm(dx * 3.2 + 90, dy * 3.2 + 90, dz * 3.2 + 90, 5)); o[0] = o[1] = o[2] = 255; o[3] = Math.round(a * 235); });
+  SP.clouds = new THREE.Mesh(new THREE.SphereGeometry(R + 700, 64, 48), new THREE.MeshLambertMaterial({ map: ct, transparent: true, depthWrite: false }));
+  SP.clouds.position.copy(SP.earth.position);
+  SP.atmo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.03, 64, 48), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { sunDir: { value: new V3(0, 1, 0) }, k: { value: 0 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }',
+    fragmentShader: 'uniform vec3 sunDir; uniform float k; varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); float a = pow(clamp(f / 0.78, 0.0, 1.0), 6.0) * (1.0 - smoothstep(0.78, 1.0, f)); float lit = 0.06 + 0.94 * smoothstep(-0.25, 0.35, dot(normalize(vN), normalize(sunDir))); vec3 col = mix(vec3(0.35, 0.62, 1.0), vec3(0.8, 0.9, 1.0), a * a); gl_FragColor = vec4(col * 1.6, a * lit * k); }'
+  }));
+  SP.atmo.position.copy(SP.earth.position);
+  const mt = spTexture(512, 256, (dx, dy, dz, o) => {
+    const m = spFbm(dx * 1.7 + 3, dy * 1.7 + 3, dz * 1.7 + 3, 4), c = spN3(dx * 14, dy * 14, dz * 14), pit = 1 - 0.28 * _sm(0.78, 1.0, 1 - Math.abs(c - 0.5) * 2);
+    const v = (m < 0.45 ? 0.36 : 0.62) * (0.8 + 0.4 * spFbm(dx * 8, dy * 8, dz * 8, 3)) * pit; o[0] = o[1] = Math.min(255, v * 255); o[2] = Math.min(255, v * 255 * 1.02);
+  });
+  SP.moon = new THREE.Mesh(new THREE.SphereGeometry(SP.moonR, 64, 48), new THREE.MeshLambertMaterial({ map: mt, emissive: 0x0a0a0c }));
+  SP.moon.position.copy(SP.moonC);
+  for (const m of [SP.earth, SP.clouds, SP.atmo, SP.moon]) { m.userData.noCull = true; m.userData.noShadow = true; m.frustumCulled = false; m.visible = false; scene.add(m); }
+  SP.atmo.renderOrder = 5; SP.clouds.renderOrder = 4;
+  const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:40;padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font:600 13px system-ui,sans-serif;display:none;pointer-events:none;white-space:nowrap';
+  document.body.appendChild(el); SP.hud = el;
+}
+// the UFO gets faster the higher it goes, and slows down again near the ground and near the Moon
+function ufoBoost(alt, W) {
+  let b = 1 + Math.max(0, alt - 250) / 150;
+  const dm = W.distanceTo(SP.moonC) - SP.moonR; b = Math.min(b, 1 + Math.max(0, dm) / 250);
+  return Math.max(1, Math.min(400, b));
+}
+function spaceOff() {
+  SP.on = 0; for (const m of [SP.earth, SP.clouds, SP.atmo, SP.moon]) if (m) m.visible = false;
+  SP.near = 0.1; SP.far = 320; cam.near = 0.1; cam.far = 320; cam.updateProjectionMatrix();
+  const low = GQ.cur === 'low'; scene.fog.near = low ? 50 : 60; scene.fog.far = low ? 195 : 260;
+  if (SP.hud) SP.hud.style.display = 'none';
+}
+function ufoMoonLand() {
+  if (PL.launch || PL.on || SP.landing) return; SP.landing = 1;
+  PL.launch = { t: 0, done: 0, a: '🛸 Entering lunar orbit…', b: 'Landing on THE MOON', go: () => {
+    A51.fly = 0; const u = A51.ufo.position; if (SP.ufoHome) u.copy(SP.ufoHome); A51.uy = Math.max(2.6, u.y); A51.lastP = null; A51.ufo.rotation.set(0, A51.ufo.rotation.y, 0);
+    if (SP.home) P.pos.copy(SP.home); P.vel.set(0, 0, 0); SP.landing = 0; planetGo('moon'); } };
+}
+function spaceTick(dt) {
+  const sd = skyUni.sunDir.value;
+  if (PL.on) { skyUni.space.value = PL.id === 'moon' ? 1 : 0; skyUni.moonDir.value.set(0, -1, 0); if (SP.on) spaceOff(); return; }
+  const alt = Math.max(0, cam.position.y); SP.alt = alt;
+  const kE = spS(500, 3500, alt), kS = spS(9000, 70000, alt); SP.k = kE; SP.kS = kS;
+  _spm.set(-sd.x, -(sd.y - 0.05), -sd.z + 0.35).normalize(); if (kE > 0) _spm.lerp(SP.moonDir, kE).normalize();
+  skyUni.moonDir.value.copy(_spm); skyUni.space.value = kS;
+  if (kE <= 0) { if (SP.on) spaceOff(); return; }
+  if (!SP.earth) buildSpace();
+  SP.on = 1; SP.earth.visible = true; SP.moon.visible = kE > 0.04; SP.clouds.visible = true; SP.atmo.visible = alt > 2600;
+  SP.clouds.rotation.y += dt * 0.004; SP.atmo.material.uniforms.k.value = spS(2600, 6000, alt); SP.atmo.material.uniforms.sunDir.value.copy(sd);
+  if (kS > 0) { skyUni.sunCol.value.lerp(_spw.setRGB(1, 0.97, 0.9), kS); sun.intensity += (1.25 - sun.intensity) * kS; hemi.intensity += (0.55 - hemi.intensity) * kS; }
+  const near = Math.min(8, Math.max(0.1, alt * 0.002)), far = 320 + kE * 900000;
+  if (Math.abs(near - SP.near) > SP.near * 0.05 || Math.abs(far - SP.far) > SP.far * 0.05) { SP.near = near; SP.far = far; cam.near = near; cam.far = far; cam.updateProjectionMatrix(); }
+  const low = GQ.cur === 'low', fn = low ? 50 : 60, ff = low ? 195 : 260; scene.fog.near = fn + alt * 2 * kE; scene.fog.far = ff + alt * 30 * kE + 4e6 * kS * kS;
+  if (A51.fly) {
+    const dm = cam.position.distanceTo(SP.moonC) - SP.moonR;
+    if (dm < SP.moonR * 0.35) ufoMoonLand();
+    if (!SP.tip && alt > 1500) { SP.tip = 1; msg('🌍 You left the atmosphere. Fly to the 🌙 to land on it', 5000); }
+    SP.hudT -= dt; if (SP.hudT <= 0) { SP.hudT = 0.1; const sp = A51.fv ? A51.fv.length() : 0;
+      SP.hud.textContent = '🛸 ALT ' + (alt / 1000).toFixed(1) + ' km · ' + (sp / 1000).toFixed(1) + ' km/s' + (kE > 0.3 ? ' · 🌙 Moon ' + (Math.max(0, dm) / 1000).toFixed(0) + ' km' : ''); SP.hud.style.display = alt > 200 ? 'block' : 'none'; }
+  } else if (SP.hud) SP.hud.style.display = 'none';
+}
+// build the Earth texture in the background so the first trip into space doesn't stutter
+if (window.requestIdleCallback) requestIdleCallback(() => { try { buildSpace(); } catch (e) {} }, { timeout: 40000 }); else setTimeout(() => { try { buildSpace(); } catch (e) {} }, 12000);
+
 // ---------- minimap ----------
 const mini = $('mini'), mg = mini.getContext('2d'), MS = isTouch ? 110 : 150, MR = 70;
 mini.width = mini.height = MS * 2; mini.style.width = mini.style.height = MS + 'px';
@@ -5990,13 +6191,13 @@ ren.setAnimationLoop(now => {
     if (MW.title) { clock += d0; const a = clock * 0.1; cam.position.set(P.pos.x + Math.sin(a) * 30, 11 + Math.sin(a * 0.7) * 2, P.pos.z + Math.cos(a) * 30); cam.lookAt(P.pos.x, 3, P.pos.z); cam.updateMatrixWorld(); skyMesh.position.copy(cam.position); cullTick(d0); updateSky(d0); if (!PL.on) { updateCitizens(d0); updateTraffic(d0); } if (typeof glbFrameTick === 'function') glbFrameTick(d0); }
     ren.render(scene, cam); return;
   }
-  const _t0 = performance.now(); PERF.fr = now - last; const dt = Math.min((now - last) / 1000, 0.05); last = now; clock += dt; cool -= dt;
+  const _t0 = performance.now(); PERF.fr = now - last; const dt = Math.min((now - last) / 1000, 0.05); last = now; clock += dt; cool -= dt; if (typeof adminTick === 'function') adminTick(dt);
   cityT -= dt; if (cityT <= 0) { cityT = 0.3; updateCity(); } cullTick(dt); if (typeof glbFrameTick === 'function') glbFrameTick(dt);
   updateSky(dt); updateUse(dt); elevTick(dt); carFxTick(dt); fxTick(dt); gpsTick(dt); if (!PL.on) { updateCitizens(dt); instLife(dt); policeTick(dt); bankTick(dt); prisonTick(dt); updateResidents(dt); updateTraffic(dt); } updateViewmodel(dt); updateFx(dt); updateCarFx(dt); updateSoldiers(dt);
   { const pre = isTouch ? 'Tap DOOR: ' : 'Press E: '; let ht = ''; let carNear = null; if (!inCar) for (const c of cars) if (!c.dead && dist2(c.pos, P.pos) < 5) { carNear = c; break; } if (!inCar && !shopOpen) { if (shopNear()) ht = pre + 'open shop'; else { const u = nearestUse(); if (u) ht = pre + USEN[u.f]; else if (carNear) ht = pre + (carNear.bike ? 'get on bike' : 'open door'); else { const cz = nearestCitizen(); if (cz) ht = pre + 'talk to ' + cz.name + ' (' + (cz.label || cz.job) + ')'; } } } if (isTouch) { const cb = $('car'), want = !shopOpen && (inCar || !!ht); const lbl = inCar ? (inCar.bike ? 'OFF' : 'EXIT') : (carNear && !shopNear() && !nearestUse() ? 'DOOR' : 'USE'); if (cb._w !== want) { cb._w = want; cb.style.display = want ? 'flex' : 'none'; } if (cb._l !== lbl) { cb._l = lbl; cb.textContent = lbl; } } if (ht !== hintTxt) { hintTxt = ht; $('hint').textContent = ht; $('hint').style.display = ht ? 'block' : 'none'; } }
   miniT -= dt; if (miniT <= 0) { miniT = 0.066; if (!PL.on) drawMini(); }
   if (inCar) driveCar(dt); else if (enter) updateEnter(dt); else playerStep(dt);
-  updatePlayerModel(dt);
+  updatePlayerModel(dt); if (typeof spaceTick === 'function') spaceTick(dt);
   if (held && mode === 'fight' && !inCar && !A51.fly) shoot();
   for (let i = enemies.length - 1; i >= 0; i--) { if (!enemies[i]) continue; if (enemies[i].dead) enemies.splice(i, 1); else enemyStep(enemies[i], dt); }
   spawnT -= dt; if (!PL.on && spawnT <= 0 && enemies.length < (inSlum(P.pos.x, P.pos.z) ? 18 : 10)) { spawnEnemy(); spawnT = 3; }
@@ -6021,7 +6222,9 @@ ren.setAnimationLoop(now => {
 // ---------- bridge for the React UI (title screen, pause menu, settings) ----------
 Object.assign(MW, {
   ready: true,
-  setQuality(q) { GQ.cur = q; applyQuality(false); },
+  setQuality(q) { GQ.cur = q; PERF.pr = 0; applyQuality(false); },
+  setAutoQuality(v) { GQ.auto = v ? 1 : 0; try { localStorage.setItem('mw_qauto', GQ.auto ? '1' : '0'); } catch (e) {} if (!GQ.auto) { PERF.pr = 0; GQ.cur = (() => { try { const s = localStorage.getItem('mw_q'); return s === 'low' || s === 'med' || s === 'high' ? s : GQ.cur; } catch (e) { return GQ.cur; } })(); applyQuality(false); } },
+  get autoQuality() { return !!GQ.auto; },
   get quality() { return GQ.cur; },
   newGame() { try { localStorage.removeItem('mw_save'); } catch (e) {} net.noSave = true; location.reload(); },
   saveNow() { try { save(); } catch (e) {} },

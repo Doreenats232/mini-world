@@ -30,10 +30,12 @@ function updateSky(dt) {
   dayT = (dayT + dt / 300) % 1;
   const a = dayT * Math.PI * 2, sy = -Math.cos(a);
   const day = Math.min(1, Math.max(0, (sy + 0.15) / 0.4)), dusk = Math.max(0, 1 - Math.abs(sy) / 0.3) * 0.6;
-  cTmp.copy(cNight).lerp(cDay, day).lerp(cDusk, dusk);
+  skyRamp(sy, cTmp, SKYTOPC);
   dayLight = day; scene.background.copy(cTmp); scene.fog.color.copy(cTmp);
-  sun.intensity = 0.05 + 1.15 * day;
-  hemi.intensity = 0.28 + 0.82 * day;
+  { const sk = Math.min(1, Math.max(0, (sy + 0.03) / 0.4));
+    sun.intensity = 0.05 + 1.2 * Math.pow(sk, 0.8);
+    hemi.intensity = 0.26 + 0.86 * Math.pow(sk, 0.7);
+    hemi.color.copy(SKYTOPC).lerp(_skyWhite, 0.45); hemi.groundColor.setHex(0x5a6150).multiplyScalar(0.25 + 0.75 * sk); }
   skyTick(dt, day, dusk, sy, a);
   lampUpdate(day); if (typeof glbSkyTick === 'function') glbSkyTick(day);
   for (const k in matCache) matCache[k].emissiveIntensity = (1 - day) * 1.1;

@@ -52,7 +52,7 @@ function blockRay(o, d, far) {
   return null;
 }
 function queueSave() { clearTimeout(saveT); saveT = setTimeout(save, 400); }
-function save() { if (net.noSave || PL.on) return; try { localStorage.setItem('mw_save', JSON.stringify({ b: [...blockMeshes.values()].map(m => [m.userData.cx, m.userData.cy, m.userData.cz, m.userData.c]), p: [P.pos.x, P.pos.y, P.pos.z, P.yaw], k: kills, m: money, u: up, sg: hasShotgun, f: [...furn.values()].map(o => [o.cx, o.cy, o.cz, o.f, o.rot]) })); } catch (e) {} }
+function save() { if (net.noSave || PL.on) return; try { localStorage.setItem('mw_save', JSON.stringify({ b: [...blockMeshes.values()].map(m => [m.userData.cx, m.userData.cy, m.userData.cz, m.userData.c]), p: (A51.fly && P.pos.y > 30) ? [AX, 0, AZ + 10, P.yaw] : [P.pos.x, P.pos.y, P.pos.z, P.yaw], k: kills, m: (typeof ADMIN !== 'undefined' && ADMIN && ADMIN.on) ? ADMIN.money : money, u: up, sg: hasShotgun, f: [...furn.values()].map(o => [o.cx, o.cy, o.cz, o.f, o.rot]) })); } catch (e) {} }
 setInterval(() => save(), 10000); addEventListener('beforeunload', save);
 
 // ---------- player ----------
@@ -79,6 +79,7 @@ selBlock(0);
 let msgT = 0;
 function msg(t, ms = 1800) { const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(msgT); msgT = setTimeout(() => m.style.display = 'none', ms); }
 function hurt(n, force) {
+  if (typeof ADMIN !== 'undefined' && ADMIN && ADMIN.on) return;
   if ((inCar && !force) || shopOpen) return;
   P.hp -= n; lastHurt = clock; flashV = 0.45; sfx('hurt');
   if (P.hp <= 0) { wanted = 0; clearCops(); hudStars(); P.hp = maxHp(); P.pos.set(25, 1, 25); P.vel.set(0, 0, 0); msg('YOU DIED'); sfx('die'); flashV = 0.8; }

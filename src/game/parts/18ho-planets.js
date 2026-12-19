@@ -36,7 +36,7 @@ function buildPlanet(id) {
   for (let i = 0; i < 36; i++) { const a = Math.random() * 6.283, r = rnd(28, 330), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x - 28, z + 6) < 16) continue; const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), new THREE.MeshStandardMaterial({ color: D.rock, emissive: D.rock, emissiveIntensity: 0.7, roughness: 0.2 })); m.scale.y = 1.5; m.position.set(x, 0.9, z); g.add(m);
     const ug = new THREE.Group(); ug.position.set(D.x + x, 0, D.z + z); scene.add(ug); const o = { id, m, cd: 0 }; regUse(ug, 'plnode', o); D.nodes.push(o); }
   if (typeof glbUpgradePlanet === 'function') glbUpgradePlanet(id, D);
-  if (moon) { const t = mkTex(128, 128, (c, w, h) => { c.fillStyle = '#1f5fb0'; c.fillRect(0, 0, w, h); c.fillStyle = '#3f9a52'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 8 + Math.random() * 16, 0, 6.283); c.fill(); } c.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 10; i++) { c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 14, 4, 0, 0, 6.283); c.fill(); } }); const e = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 16), new THREE.MeshBasicMaterial({ map: t, fog: false })); e.visible = false; scene.add(e); D.earth = e; }
+  if (moon) { const t = mkTex(128, 128, (c, w, h) => { c.fillStyle = '#1f5fb0'; c.fillRect(0, 0, w, h); c.fillStyle = '#3f9a52'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 8 + Math.random() * 16, 0, 6.283); c.fill(); } c.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 10; i++) { c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 14, 4, 0, 0, 6.283); c.fill(); } }); const e = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 16), new THREE.MeshBasicMaterial({ map: (typeof spaceEarthTexture === 'function' && spaceEarthTexture()) || t, fog: false })); e.visible = false; scene.add(e); D.earth = e; }
   return D;
 }
 USEN.nasarocket = 'launch rocket'; USEN.plret = 'return to Earth'; USEN.plo2 = 'refill oxygen'; USEN.plnode = 'collect crystal';
@@ -113,8 +113,8 @@ function perfTick(dt) {
   if (!PERF.m || PERF.m-- <= 0) { PERF.m = 3; let c = 0; scene.traverse(o => { if (o.isMesh) c++; }); PERF.meshes = c; }
   perfEl.textContent = 'FPS ' + Math.round(n / PERF.t) + '  frame ' + (PERF.sf / n).toFixed(0) + 'ms (worst ' + PERF.mx.toFixed(0) + ')  JS ' + (PERF.sj / n).toFixed(1) + 'ms\ncalls ' + i.render.calls + '  tris ' + Math.round(i.render.triangles / 1000) + 'k  geo ' + i.memory.geometries + '  tex ' + i.memory.textures + '  meshes ' + PERF.meshes + '\ncitizens ' + citizens.length + '  cars ' + cars.length + '  enemies ' + enemies.length + '  cops ' + cops.length;
   const fps = n / PERF.t; PERF.slow = fps < 32 ? (PERF.slow || 0) + 1 : 0; PERF.cool = (PERF.cool || 0) - 1;
-  if (PERF.slow >= 3 && PERF.cool <= 0 && PERF.sj / n < 25) { PERF.cool = 8; PERF.slow = 0;
-    if (GQ.cur !== 'low') { GQ.cur = 'low'; applyQuality(false); msg('⚡ Slow GPU detected: graphics set to LOW', 3000); }
+  if (GQ.auto && PERF.slow >= 3 && PERF.cool <= 0 && PERF.sj / n < 25) { PERF.cool = 8; PERF.slow = 0;
+    if (GQ.cur !== 'low') { GQ.cur = 'low'; GQ.autoChange = 1; applyQuality(false); GQ.autoChange = 0; msg('⚡ Slow GPU detected: graphics set to LOW', 3000); }
     else if ((PERF.pr || Math.min(devicePixelRatio, 2)) > 0.6) { PERF.pr = Math.max(0.6, (PERF.pr || Math.min(devicePixelRatio, 2)) * 0.8); ren.setPixelRatio(PERF.pr); ren.setSize(innerWidth, innerHeight); msg('⚡ Slow GPU: render sharpness lowered', 2500); } }
   PERF.t = 0; PERF.n = 0; PERF.sj = 0; PERF.sf = 0; PERF.mx = 0;
 }

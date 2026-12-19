@@ -98,11 +98,12 @@ const GLBW = (() => {
   function wantsInterior(b) {
     if (!b.glbKey || !GLB.baked.bld[b.glbKey]) return true;
     if (!b.int) return false;
-    if (b.int.door && b.int.door.open > 0.04) return true;
-    const hw = b.w * 0.5 + 1.0, hd = b.d * 0.5 + 1.0;
+    // Keep the real 3D building while you walk up to it. Only swap to the walk-in shell
+    // when you are really entering: inside the footprint, camera inside, or standing at the door.
+    const hw = b.w * 0.5 - 0.25, hd = b.d * 0.5 - 0.25;
     if (Math.abs(P.pos.x - b.x) < hw && Math.abs(P.pos.z - b.z) < hd) return true;
-    if (Math.abs(cam.position.x - b.x) < b.w * 0.5 + 0.55 && Math.abs(cam.position.z - b.z) < b.d * 0.5 + 0.55) return true;
-    if (!inCar && P.pos.y < 5 && Math.abs(P.pos.x - b._dx) < 5.0 && Math.abs(P.pos.z - b._dz) < 5.0) return true;
+    if (Math.abs(cam.position.x - b.x) < b.w * 0.5 - 0.1 && Math.abs(cam.position.z - b.z) < b.d * 0.5 - 0.1) return true;
+    if (!inCar && P.pos.y < 5 && Math.abs(P.pos.x - b._dx) < 2.0 && Math.abs(P.pos.z - b._dz) < 2.0) return true;
     return false;
   }
 

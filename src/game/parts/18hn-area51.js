@@ -101,7 +101,7 @@ EXTRA_PLACES.push({ x: AX, z: AZ + 44, type: 'area51', name: 'AREA 51', b: null 
 // ---------------- fly the UFO ----------------
 function ufoToggle() {
   const u = A51.ufo.position;
-  if (!A51.fly) { if (A51.pass <= 0) return msg('🛸 Need a pass to touch the UFO', 2000); A51.fly = 1; A51.fv = new V3(); A51.lastP = null; solids.delete(A51.uk.k); msg('🛸 WASD fly · look up/down to climb · Space up · C down · Shift boost · E land', 5000); return; }
+  if (!A51.fly) { if (A51.pass <= 0) return msg('🛸 Need a pass to touch the UFO', 2000); A51.fly = 1; A51.fv = new V3(); A51.lastP = null; SP.home = P.pos.clone(); SP.ufoHome = u.clone(); solids.delete(A51.uk.k); msg('🛸 WASD fly · look up and hold W to climb · Shift boost · fly high enough to reach SPACE and the MOON · E land', 6000); return; }
   if (u.y > 7) return msg('🛸 Too high to land: descend first', 2000);
   A51.fly = 0; A51.uy = Math.max(2.6, u.y); P.pos.set(AX + u.x, 0, AZ + u.z + 6.4); P.vel.set(0, 0, 0); msg('🛸 Landed', 1500);
 }
@@ -109,10 +109,10 @@ function ufoStep(dt) {
   const u = A51.ufo.position, W = new V3(AX + u.x, u.y, AZ + u.z);
   if (A51.lastP && P.pos.distanceTo(A51.lastP) > 4) { A51.fly = 0; A51.uy = Math.max(2.6, u.y); return; }
   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - joy.y, s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x, vv = (keys.Space ? 1 : 0) - ((keys.KeyC || keys.ControlLeft) ? 1 : 0);
-  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), sp = (keys.ShiftLeft ? 95 : 44), cp = Math.cos(P.pitch), sp2 = Math.sin(P.pitch);
+  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), sp = (keys.ShiftLeft ? 95 : 44) * ufoBoost(u.y, W), cp = Math.cos(P.pitch), sp2 = Math.sin(P.pitch);
   const want = new V3(-sy * cp * f + cy * s, sp2 * f + vv * 0.7, -cy * cp * f - sy * s).multiplyScalar(sp);
   A51.fv.lerp(want, Math.min(1, dt * 2.5));
-  W.addScaledVector(A51.fv, dt); W.x = Math.max(-1150, Math.min(1150, W.x)); W.z = Math.max(-1150, Math.min(1150, W.z)); W.y = Math.max(2.6, Math.min(400, W.y));
+  W.addScaledVector(A51.fv, dt); if (W.y < 600) { W.x = Math.max(-1150, Math.min(1150, W.x)); W.z = Math.max(-1150, Math.min(1150, W.z)); } W.y = Math.max(2.6, Math.min(SP.ceil, W.y));
   u.set(W.x - AX, W.y, W.z - AZ); A51.ufo.rotation.z = -s * 0.25; A51.ufo.rotation.x = f * 0.12;
   P.pos.set(W.x, W.y - 1.2, W.z); P.vel.set(0, 0, 0); P.ground = true; A51.lastP = P.pos.clone();
   cam.position.set(W.x - sy * cp * 20, Math.max(1.5, W.y - sp2 * 20 + 6), W.z - cy * cp * 20); cam.rotation.set(P.pitch, P.yaw, 0);

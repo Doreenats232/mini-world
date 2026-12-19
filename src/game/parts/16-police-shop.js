@@ -2,6 +2,7 @@
 const cops = [], copRay = new THREE.Raycaster();
 function hudStars() { const el = $('stars'); el.style.display = wanted ? 'block' : 'none'; el.textContent = '★'.repeat(wanted) + '☆'.repeat(3 - wanted); }
 function crime(n, why, key, cap = 3) {
+  if (typeof ADMIN !== 'undefined' && ADMIN && ADMIN.on) return;
   if (key) { if (clock - (crimeCD[key] || -99) < 8) return; crimeCD[key] = clock; }
   const before = wanted; wanted = Math.max(wanted, Math.min(cap, wanted + n)); lastCrime = clock; calmT = 0;
   if (wanted > before) { hudStars(); msg('WANTED: ' + why, 1800); sfx('siren'); }
