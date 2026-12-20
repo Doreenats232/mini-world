@@ -26,3 +26,5 @@ addEventListener('keydown', e => { if (e.key === 'F9') { e.preventDefault(); adm
 { const btn = $('adminbtn'); if (btn) btn.addEventListener('click', () => adminSet(!ADMIN.on));
   let was = '0'; try { was = localStorage.getItem('mw_admin') || '0'; } catch (e) {}
   adminLabel(); if (was === '1') setTimeout(() => adminSet(1), 600); }
+
+{ const nb = $('adminnums'); if (nb) nb.addEventListener('click', () => { if (!ADMIN.on) { msg('Turn admin mode on first (F9)', 1800); return; } let n = 0; for (const r of residents) if (!contactOf(r)) { contacts.push({ r, log: [] }); n++; } msg('📱 Admin: ' + n + ' numbers added to your phone', 2400); }); }

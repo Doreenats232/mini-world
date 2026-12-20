@@ -81,6 +81,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyR') swapWeapon();
   if (e.code === 'KeyE') toggleCar();
+  if (e.code === 'KeyY' && typeof askKey === 'function') askKey();
   if (e.code === 'KeyT') { e.preventDefault(); openChat(); }
   if (e.code === 'KeyF' && !inCar) punch();
   if (e.code >= 'Digit1' && e.code <= 'Digit6') selBlock(+e.code.slice(5) - 1);
