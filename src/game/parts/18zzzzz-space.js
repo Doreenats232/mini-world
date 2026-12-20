@@ -60,7 +60,7 @@ function buildSpace() {
   for (const m of [SP.earth, SP.clouds, SP.atmo, SP.moon]) { m.userData.noCull = true; m.userData.noShadow = true; m.frustumCulled = false; m.visible = false; scene.add(m); }
   SP.atmo.renderOrder = 5; SP.clouds.renderOrder = 4;
   const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:40;padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font:600 13px system-ui,sans-serif;display:none;pointer-events:none;white-space:nowrap';
-  document.body.appendChild(el); SP.hud = el;
+  el.id = 'spacehud'; document.body.appendChild(el); SP.hud = el;
 }
 // the UFO gets faster the higher it goes, and slows down again near the ground and near the Moon
 function ufoBoost(alt, W) {

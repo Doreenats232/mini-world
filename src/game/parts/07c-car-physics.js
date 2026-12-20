@@ -31,7 +31,7 @@ function carPhys(c, dt, thr, steer) {
   const pw = (c.type === 'sport' || c.type === 'race') ? 1.3 : (c.type === 'suv' || c.type === 'delivery' || c.type === 'firetruck' || c.type === 'ambulance') ? 0.88 : 1;
   let a = 0;
   // engine: strong from a standstill, fading as the revs climb
-  if (c.gas > 0.01) { const d = c.gasDir || 1, avail = d > 0 ? 15 * pw * (1 - Math.min(1, vA / (46 * pw))) : 7 * (1 - Math.min(1, vA / 14)); a += d * c.gas * avail * flat * (0.75 + 0.25 * surf); }
+  if (c.gas > 0.01) { const d = c.gasDir || 1, pm = carPowerMul(c), avail = (d > 0 ? 15 * pw * (1 - Math.min(1, vA / (46 * pw))) : 7 * (1 - Math.min(1, vA / 14))) * pm; a += d * c.gas * avail * flat * (0.75 + 0.25 * surf); }
   // friction: rolling resistance (much worse on grass), air drag, engine braking when you lift off, brake pedal, handbrake
   a -= sgn * Math.min(vA * eps, (surf === 1 ? 0.45 : 1.7) + 0.0115 * vA * vA + (c.gas < 0.05 ? 0.9 + 0.025 * vA : 0));
   a -= sgn * Math.min(vA * eps, c.brk * 10.5 * surf);
@@ -72,7 +72,7 @@ function carPhys(c, dt, thr, steer) {
   const rollT = Math.max(-0.12, Math.min(0.12, -(latAcc * 0.006) - c.yawV * vf * 0.0032)), pitchT = Math.max(-0.075, Math.min(0.075, -a * 0.0055));
   c.ws = ((c.ws || 0) + ((c.gas > 0.7 && vA < 7 && pw >= 1) ? (7 - vA) * 2.0 * c.gas * (c.gasDir || 1) : 0) * dt) % 6.2832;
   c.mesh.position.copy(c.pos); c.mesh.rotation.y = c.h; animCar(c, dt, steer, thr, pitchT, rollT, hb);
-  c.body.position.y = c.by; carLights(c, dt, hb, vf);
+  c.body.position.y = c.by; carLights(c, dt, hb, vf); engineStep(c, dt, hb, vA);
   if (c.brk > 0.8 && vA > 10 && now - (c.sq || 0) > 0.3) { c.sq = now; sfx('brk', 0.35); }
   // skid marks + tyre smoke
   const slide = Math.abs(vl) > 3.2 || (hb && Math.abs(vf) > 5) || (thr > 0.1 && vf < 0 && vf > -0.5) || (c.brk > 0.85 && vf > 14) || (c.gas > 0.9 && vA < 6 && vA > 0.5 && pw > 1.2);

@@ -200,3 +200,39 @@ body.touch .hudbtn { background: rgba(12, 18, 32, 0.6); }
 
 .autoq { display: flex; gap: 8px; align-items: center; align-self: flex-start; margin-top: 12px; font: 500 12px var(--font); color: var(--dim); cursor: pointer; text-align: left; }
 .autoq input { width: 16px; height: 16px; accent-color: #22d3ee; cursor: pointer; }
+
+/* ---------- PHONE LAYOUT (touch): fewer buttons, even spacing, nothing on top of anything else ---------- */
+body.touch {
+  --bs: clamp(44px, 13vmin, 60px); --bg: 10px; --cell: calc(var(--bs) + var(--bg));
+  --pr: max(14px, env(safe-area-inset-right)); --pl: max(16px, env(safe-area-inset-left)); --pb: max(18px, env(safe-area-inset-bottom)); --pt: max(8px, env(safe-area-inset-top));
+}
+/* chat / phone / map are already in the top bar, so the floating copies go */
+body.touch #chatbtn, body.touch #phonebtn, body.touch #mapbtn { display: none !important; }
+/* one tidy 3-column thumb grid in the bottom-right corner:   [DOOR] [PLACE] [BREAK]  /  [MODE] [GUN] [JUMP]  /  [ ] [ ] [VIEW] */
+body.touch .b { width: var(--bs); height: var(--bs); font-size: 10px; letter-spacing: 0.04em; }
+body.touch #brk, body.touch #place, body.touch #car { width: var(--bs); height: var(--bs); bottom: var(--pb); }
+body.touch #brk { right: var(--pr); }
+body.touch #place { right: calc(var(--pr) + var(--cell)); }
+body.touch #car { right: calc(var(--pr) + 2 * var(--cell)); }
+body.touch #jump, body.touch #col, body.touch #mode { width: var(--bs); height: var(--bs); bottom: calc(var(--pb) + var(--cell)); }
+body.touch #jump { right: var(--pr); }
+body.touch #col { right: calc(var(--pr) + var(--cell)); }
+body.touch #mode { right: calc(var(--pr) + 2 * var(--cell)); }
+body.touch #cam { width: var(--bs); height: var(--bs); right: var(--pr); bottom: calc(var(--pb) + 2 * var(--cell)); }
+body.touch #joy { left: var(--pl); bottom: var(--pb); width: clamp(92px, 26vmin, 120px); height: clamp(92px, 26vmin, 120px); }
+/* top bar: two short rows instead of one long one, so it never runs into the player card */
+body.touch .toolbar-wrap { top: var(--pt); right: var(--pr); gap: 4px; }
+body.touch #toolbar { flex-wrap: wrap; justify-content: flex-end; width: 172px; gap: 4px; padding: 6px; }
+body.touch .tbtn, body.touch #gear, body.touch #mpbtn, body.touch #mute { width: 36px; height: 36px; font-size: 16px; border-radius: 10px; }
+body.touch #ver, body.touch #aistat { display: none !important; }
+body.touch .pcard { width: min(200px, 46vw); }
+/* right-hand stack under the top bar: ADMIN tag, bag, block bar (build mode only) */
+body.touch #adminpill { left: auto !important; right: var(--pr) !important; top: calc(var(--pt) + 98px) !important; }
+body.touch #bagchip { left: auto !important; right: var(--pr) !important; top: calc(var(--pt) + 122px) !important; text-align: right; }
+body.touch #hot { top: calc(var(--pt) + 144px); left: auto; right: var(--pr); bottom: auto; transform: scale(0.8); transform-origin: top right; }
+body.touch[data-mode="fight"] #hot { display: none; }
+/* centre readouts (engine temperature, altitude): top centre on a wide phone, under the minimap on a tall one */
+body.touch #engtemp, body.touch #spacehud { top: var(--pt) !important; bottom: auto !important; }
+@media (orientation: portrait) { body.touch #engtemp, body.touch #spacehud { top: 236px !important; } }
+/* the "Press E" hint sits above the button grid, not on top of it */
+body.touch #hint { bottom: calc(var(--pb) + 3 * var(--cell) + 8px); }

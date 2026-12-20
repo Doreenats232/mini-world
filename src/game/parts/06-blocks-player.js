@@ -52,7 +52,7 @@ function blockRay(o, d, far) {
   return null;
 }
 function queueSave() { clearTimeout(saveT); saveT = setTimeout(save, 400); }
-function save() { if (net.noSave || PL.on) return; try { localStorage.setItem('mw_save', JSON.stringify({ b: [...blockMeshes.values()].map(m => [m.userData.cx, m.userData.cy, m.userData.cz, m.userData.c]), p: (A51.fly && P.pos.y > 30) ? [AX, 0, AZ + 10, P.yaw] : [P.pos.x, P.pos.y, P.pos.z, P.yaw], k: kills, m: (typeof ADMIN !== 'undefined' && ADMIN && ADMIN.on) ? ADMIN.money : money, u: up, sg: hasShotgun, f: [...furn.values()].map(o => [o.cx, o.cy, o.cz, o.f, o.rot]) })); } catch (e) {} }
+function save() { if (net.noSave || PL.on) return; try { localStorage.setItem('mw_save', JSON.stringify({ b: [...blockMeshes.values()].map(m => [m.userData.cx, m.userData.cy, m.userData.cz, m.userData.c]), p: (A51.fly && P.pos.y > 30) ? [AX, 0, AZ + 10, P.yaw] : [P.pos.x, P.pos.y, P.pos.z, P.yaw], k: kills, m: (typeof ADMIN !== 'undefined' && ADMIN && ADMIN.on) ? ADMIN.money : money, u: up, bg: (typeof BAG !== 'undefined' ? BAG : null), sg: hasShotgun, f: [...furn.values()].map(o => [o.cx, o.cy, o.cz, o.f, o.rot]) })); } catch (e) {} }
 setInterval(() => save(), 10000); addEventListener('beforeunload', save);
 
 // ---------- player ----------

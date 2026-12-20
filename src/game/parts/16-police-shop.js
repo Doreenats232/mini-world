@@ -89,6 +89,9 @@ const ITEMS = [
   { name: 'Run speed +15%', desc: () => 'Level ' + up.spd + '/2', cost: () => 150 + 100 * up.spd, can: () => up.spd < 2, buy: () => { up.spd++; } },
   { name: 'Shotgun', desc: 'Press R (or GUN button) in fight mode', cost: () => 300, can: () => !hasShotgun, buy: () => { hasShotgun = true; weapon = 'shotgun'; } },
   { name: 'Supplies for NPCs', desc: '+40 wood, +30 stone, +15 sand each', cost: () => 120, can: () => true, buy: () => { for (const n of npcs) { n.inv.wood = Math.min(60, n.inv.wood + 40); n.inv.stone = Math.min(60, n.inv.stone + 30); n.inv.sand = Math.min(60, n.inv.sand + 15); } ev('You gave the crew supplies from the shop'); } },
+  { name: 'Water jugs', desc: 'Fill up to 5. Cools an overheating engine (also free at any sink)', cost: () => 10, can: () => BAG.water < 5, buy: () => { BAG.water = 5; bagHud(); } },
+  { name: 'Repair kit', desc: 'Fixes a damaged or blown engine (open the bonnet first)', cost: () => 45, can: () => BAG.repair < 3, buy: () => { BAG.repair++; bagHud(); } },
+  { name: 'Medkit', desc: 'Press H to heal 50 anywhere', cost: () => 30, can: () => BAG.medkit < 5, buy: () => { BAG.medkit++; bagHud(); } },
   { name: 'New bike', desc: 'Delivered next to you', cost: () => 40, can: () => true, buy: () => spawnBikeNearby() },
   { name: 'New car', desc: 'Delivered next to you', cost: () => 200, can: () => true, buy: () => spawnCarNearby() },
 ];
@@ -106,6 +109,6 @@ function renderShop() {
   }
 }
 function openShop() { shopOpen = true; for (const k in keys) keys[k] = false; document.exitPointerLock && document.exitPointerLock(); renderShop(); $('shop').style.display = 'block'; }
-function closeShop() { if (phoneOpen) { closePhone(); return; } if (mapOpen) { closeMap(); return; } shopOpen = false; $('shop').style.display = 'none'; }
+function closeShop() { if (closeBoot()) return; if (phoneOpen) { closePhone(); return; } if (mapOpen) { closeMap(); return; } shopOpen = false; $('shop').style.display = 'none'; }
 $('shopclose').addEventListener('click', closeShop);
 

@@ -26,8 +26,8 @@ function throwPart(p, v) {
 }
 function updateCarParts(c, dt) {
   const k = Math.min(1, dt * 7); c.doorT = Math.max(0, c.doorT - dt);
-  if (c.hood) { const t = c.dead ? 0 : c.hp < 45 ? -0.95 : 0; c.hoodA += (t - c.hoodA) * k; c.hood.rotation.x = c.hoodA; }
-  if (c.trunk) { c.trunkA += ((!c.dead && c.hp < 25 ? 0.8 : 0) - c.trunkA) * k; c.trunk.rotation.x = c.trunkA; }
+  if (c.hood) { const t = -1.05 * lidTarget(c, 'bonnet'); c.hoodA += (t - c.hoodA) * k; c.hood.rotation.x = c.hoodA; }
+  if (c.trunk) { c.trunkA += (0.9 * lidTarget(c, 'boot') - c.trunkA) * k; c.trunk.rotation.x = c.trunkA; }
   c.doorA += ((c.doorT > 0 ? 1 : 0) - c.doorA) * k;
   for (const d of c.doors) if (d.pivot.parent) d.pivot.rotation.y = d.sx > 0 ? -(c.doorOv != null ? c.doorOv : 1.05 * c.doorA) : 0;
 }
@@ -39,7 +39,7 @@ function carGlassState(c) {
 }
 function damageCar(c, n, byPlayer) {
   if (!c || c.dead || c.bike || n <= 0) return;
-  c.hp -= n; sfxAt(c.pos, 'hit'); carGlassState(c);
+  c.hp -= n; sfxAt(c.pos, 'hit'); carGlassState(c); if (c.cool !== undefined) c.cool = Math.max(0, c.cool - n * 0.004);
   if (c.ai) { c.ai.panic = 4; }
   if (c === inCar && c.hp < 40 && !c.warned) { c.warned = true; msg('Car is on fire! Get out (E)!', 2500); }
   if (c.hp <= 0) explodeCar(c, byPlayer);

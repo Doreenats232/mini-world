@@ -12,6 +12,7 @@ function toggleCar() {
   if (enter || leaving) return;
   if (!inCar && shopNear()) { openShop(); return; }
   if (!inCar && tryUse()) return;
+  if (!inCar) { const sv = carServiceTarget(); if (sv) { carServiceAct(sv); return; } }
   if (!inCar && tryTalk()) return;
   if (inCar) { const c = inCar; if (tpv && !c.bike && SOLDIER) { startLeave(c); return; } inCar = null; c.speed = 0; c.doorT = 1.3; if (c.rider) c.rider.visible = false; stopEngine(); P.pos.set(c.pos.x + Math.cos(c.h) * 3, 0, c.pos.z - Math.sin(c.h) * 3); P.vel.set(0, 0, 0); P.yaw = c.h + Math.PI; P.pitch = 0; return; }
   let best = null, bd = 5;

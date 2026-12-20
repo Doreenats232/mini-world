@@ -62,7 +62,7 @@ function nearestUse() { let b = null, bd = 2.8; for (const u of useables) { cons
 function useIt(u) {
   const f = u.f, ud = u.grp.userData;
   if (f === 'lamp') { u.st = u.st ? 0 : 1; ud.sph.color.setHex(u.st ? 0x555555 : 0xffe9a0); sfx('click'); }
-  else if (f === 'sink') { u.st = u.st ? 0 : 1; ud.water.visible = !!u.st; u.t = 14; sfx('click'); }
+  else if (f === 'sink') { u.st = u.st ? 0 : 1; ud.water.visible = !!u.st; u.t = 14; sfx('click'); if (BAG.water < 5) { BAG.water = 5; bagHud(); msg('💧 Filled your water jugs', 1500); } }
   else if (f === 'toilet') sfx('flush');
   else if (f === 'fridge') { u.st = u.st ? 0 : 1; sfx('click'); }
   else if (f === 'stove') { u.st = u.st ? 0 : 1; ud.burn.forEach(m => m.color.setHex(u.st ? 0xff4422 : 0x222222)); sfx('click'); if (u.st) sfx('sizzle'); }
