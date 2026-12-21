@@ -843,6 +843,7 @@ const institutions = [];
   const SN = PRE.map((p, i) => p.toUpperCase() + ' ' + SUF[(i * 7 + 1) % 4]);
   const CP = ['MLD', 'Omega', 'Nova', 'Atlas', 'Pixel', 'Blue Sky', 'Titan', 'Helix', 'Apex', 'Zenith', 'Orbit', 'Delta', 'Prime', 'Vertex', 'Summit', 'Quantum', 'Falcon', 'Lion', 'Star', 'Metro', 'Crown', 'Vega', 'Aurora', 'Nimbus'], CS = ['TECH CORP', 'BANK HQ', 'ENERGY', 'LOGISTICS', 'STUDIOS', 'AIRWAYS', 'MOTORS', 'PHARMA'];
   const CN = CP.map((p, i) => p.toUpperCase() + ' ' + CS[(i * 5) % 8]);
+  take([...buildings].filter(b => !b.rich && !b.slum && b.h <= 9 && area(b) >= 130 && area(b) <= 330).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)), 'myhome', 1, 0, ['MY HOME']);
   take([...dtn].sort((a, b) => area(b) - area(a)), 'university', 6, 150, ['MLD UNIVERSITY', 'CITY COLLEGE', 'TECH INSTITUTE', 'ROYAL UNIVERSITY', 'NORTHGATE COLLEGE', 'SAINT PAUL UNIVERSITY']);
   take(buildings.filter(b => b.rich).sort((a, b) => area(b) - area(a)), 'nasa', 1, 0, ['NASA SPACE CENTRE']);
   take([...dtn].filter(b => b.h <= 18).sort((a, b) => area(b) - area(a)), 'prison', 1, 0, ['CITY PRISON']);
@@ -851,10 +852,13 @@ const institutions = [];
   take(dtn.filter(b => b.h <= 16 && area(b) >= 100).sort((a, b) => (a.id * 31 % 17) - (b.id * 31 % 17)), 'police', 1, 0, ['CENTRAL POLICE STATION']);
   take(buildings.filter(b => b.rich && b.h <= 12 && area(b) >= 100).sort((a, b) => b.id - a.id), 'police', 1, 0, ['EASTSIDE POLICE STATION']);
   take(buildings.filter(b => b.slum && area(b) >= 60).sort((a, b) => b.id - a.id), 'police', 1, 0, ['WESTSIDE POLICE STATION']);
+  take(buildings.filter(b => b.h <= 14 && area(b) >= 90 && area(b) <= 420).sort((a, b) => (a.id * 53 % 97) - (b.id * 53 % 97)), 'market', 4, 130, ['FRESH MART', 'CITY SUPERMARKET', 'CORNER GROCER', 'MEGA MART']);
+  take(buildings.filter(b => b.h <= 14 && area(b) >= 90 && area(b) <= 420).sort((a, b) => (a.id * 29 % 89) - (b.id * 29 % 89)), 'diner', 4, 130, ['BURGER HOUSE', 'PIZZA PALACE', 'GRILL & CHILL', 'TASTY BITES']);
   take(buildings.filter(b => b.h <= 14 && area(b) >= 90).sort((a, b) => (a.id * 7919 % 101) - (b.id * 7919 % 101)), 'school', 30, 55, SN);
   take(dtn.filter(b => b.h >= 28).sort((a, b) => b.h - a.h), 'company', 24, 45, CN);
 })();
 const INST_LOOK = { school: ['#e67e22', '#fff', 'SCHOOL'], university: ['#8e44ad', '#fff', 'UNIVERSITY'], company: ['#1f3a5f', '#e8f1ff', 'COMPANY'], nasa: ['#0b1a3a', '#ffffff', 'SPACE RESEARCH'], police: ['#10265c', '#ffffff', 'POLICE · CALL 999'], bank: ['#0f5132', '#ffe9a8', 'BANK · SAFE & SECURE'], prison: ['#3a3f45', '#e8e8e8', 'PRISON · NO ENTRY'] };
+Object.assign(INST_LOOK, { myhome: ['#1b7a3f', '#ffffff', 'HOME SWEET HOME'], market: ['#c0392b', '#ffffff', 'FRESH FOOD · GROCERIES'], diner: ['#e67e22', '#ffffff', 'HOT MEALS · OPEN'] });
 function signTex(text, sub, bg, fg) {
   return mkTex(512, 128, (g, w, h) => {
     g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
@@ -887,7 +891,10 @@ const INSTMATS = {
   prison: instMat((g, w, h) => { g.fillStyle = '#c9ccc4'; g.fillRect(0, 0, w, h); g.fillStyle = '#4d6a56'; g.fillRect(0, h * 0.52, w, h * 0.48); g.fillStyle = '#20262a'; g.fillRect(0, h * 0.52 - 2, w, 3); speck(g, w, h, 320, 'rgba(255,255,255,.12)', 'rgba(0,0,0,.14)'); g.fillStyle = 'rgba(30,25,15,.16)'; for (let x = 4; x < w; x += 14) g.fillRect(x, 0, 2, rr(8, h * 0.5)); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, 1, h); }, (g, w, h) => { g.fillStyle = '#6c7075'; g.fillRect(0, 0, w, h); speck(g, w, h, 700, 'rgba(255,255,255,.1)', 'rgba(0,0,0,.22)'); g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(0.5, 0.5, 63, 63); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(10, 20, 30, 6); }),
   nasa: instMat((g, w, h) => { g.fillStyle = '#dfe3e8'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b3a78'; g.fillRect(0, h * 0.82, w, h * 0.18); g.fillStyle = '#cf2f22'; g.fillRect(0, h * 0.8, w, 2); g.strokeStyle = 'rgba(60,80,120,.25)'; for (let x = 0; x < w; x += 21) { g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, h * 0.8); g.stroke(); } speck(g, w, h, 240, 'rgba(255,255,255,.2)', 'rgba(0,0,0,.07)'); }, (g, w, h) => { g.fillStyle = '#b9c0c8'; g.fillRect(0, 0, w, h); speck(g, w, h, 500, 'rgba(255,255,255,.2)', 'rgba(0,0,0,.1)'); g.strokeStyle = 'rgba(40,60,90,.35)'; g.strokeRect(0.5, 0.5, 63, 63); g.strokeStyle = 'rgba(255,255,255,.18)'; g.strokeRect(2.5, 2.5, 59, 59); }),
 };
-const INSTFAC = { school: 1, university: 3, company: 2, nasa: 0, police: 2, bank: 3, prison: 1 };
+INSTMATS.myhome = instMat((g, w, h) => band(g, w, h, '#f1e4cf', '#7b5a3a', 0.45, '#e8d6b8'), (g, w, h) => { for (let r = 0; r < 8; r++) { g.fillStyle = `hsl(28,${rr(38, 48)}%,${rr(36, 46)}%)`; g.fillRect(0, r * 8, w, 8); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(0, r * 8, w, 1); } speck(g, w, h, 120, 'rgba(255,255,255,.1)', 'rgba(0,0,0,.08)'); });
+INSTMATS.market = instMat((g, w, h) => band(g, w, h, '#f3f6f1', '#2f8f5b', 0.6, '#ffffff'), (g, w, h) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#d9ded6' : '#f2f4ef'; g.fillRect(x * 32, y * 32, 32, 32); } speck(g, w, h, 120, 'rgba(255,255,255,.2)', 'rgba(0,0,0,.08)'); });
+INSTMATS.diner = instMat((g, w, h) => band(g, w, h, '#fbe9d0', '#c0392b', 0.55, '#ffffff'), (g, w, h) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#222' : '#f1f1f1'; g.fillRect(x * 16, y * 16, 16, 16); } });
+const INSTFAC = { myhome: 1, market: 2, diner: 1, school: 1, university: 3, company: 2, nasa: 0, police: 2, bank: 3, prison: 1 };
 for (const b of institutions) {
   if (b.purpose === 'nasa') { b.h = Math.max(b.h, 10.5); if (b.rocketGrp) b.rocketGrp.position.y = b.h; }
   if (b.purpose === 'university') b.h = Math.max(9, Math.min(b.h, 13));
@@ -1998,8 +2005,8 @@ function updateLeave(dt) {
 // Only cars that really have a bonnet or a boot get one (a cab-over lorry has no bonnet, a tractor has no boot, a mid-engine sports car has its engine at the back).
 // The engine warms up while you drive. If it gets too hot: stop, open the bonnet (E at the front), pour water in (or just leave the bonnet open and let it cool).
 // Keep driving an overheated car and the engine blows.
-const BAG = { water: 0, repair: 0, medkit: 0, cash: 0 };            // what you carry; cash = $100 bundles
-const BAGITEMS = [['water', '💧', 'Water jug'], ['repair', '🔧', 'Repair kit'], ['medkit', '🩹', 'Medkit'], ['cash', '💵', '$100 bundle']];
+const BAG = { water: 0, repair: 0, medkit: 0, cash: 0, groceries: 0, snack: 0 };            // what you carry; cash = $100 bundles
+const BAGITEMS = [['water', '💧', 'Water jug'], ['repair', '🔧', 'Repair kit'], ['medkit', '🩹', 'Medkit'], ['cash', '💵', '$100 bundle'], ['groceries', '🧺', 'Groceries'], ['snack', '🥪', 'Snack']];
 try { const s0 = JSON.parse(localStorage.getItem('mw_save') || 'null'); if (s0 && s0.bg) for (const k in BAG) BAG[k] = s0.bg[k] | 0; } catch (e) {}
 const CARFEAT = {
   sedan: { bonnet: 'front', boot: 'rear', bootName: 'boot', cap: 12 }, hatch: { bonnet: 'front', boot: 'rear', bootName: 'tailgate', cap: 10 },
@@ -2212,6 +2219,38 @@ function renderBoot() {
 }
 function openBoot(c) { bootCar = c; shopOpen = true; for (const k in keys) keys[k] = false; document.exitPointerLock && document.exitPointerLock(); renderBoot(); _bootEl.style.display = 'block'; }
 function closeBoot() { if (!bootCar) return false; const c = bootCar; bootCar = null; _bootEl.style.display = 'none'; shopOpen = false; const I = c.lidI && c.lidI.boot; if (I) I.n = -1; save(); return true; }
+
+// ---------- HUNGER, FOOD SHOPS (Supermarket + Diner) and MY HOME ----------
+// Hunger drains slowly (about 12 min from full). At 0 it slowly costs health (never kills). Eat at a diner, buy snacks/groceries at a supermarket, or cook at home from the fridge.
+const HUN = { v: 100, warn: 0, hurtT: 0, hudT: 0, saveT: 0 };
+try { const s = JSON.parse(localStorage.getItem('mw_hunger') || 'null'); if (s && typeof s.v === 'number') HUN.v = Math.max(15, Math.min(100, s.v)); } catch (e) {}
+const myHomeB = () => institutions.find(b => b.purpose === 'myhome') || null;
+function hungerHud() { const bar = $('hg'), num = $('hgnum'); if (!bar || !bar.firstElementChild) return; const i = bar.firstElementChild; i.style.width = Math.round(HUN.v) + '%'; i.style.background = HUN.v < 25 ? '#ef4444' : HUN.v < 50 ? '#f59e0b' : ''; if (num) num.textContent = Math.round(HUN.v) + '%'; }
+function eatFood(n, hp, label) { HUN.v = Math.min(100, HUN.v + n); if (hp) { P.hp = Math.min(maxHp(), P.hp + hp); hud(); } HUN.warn = 0; sfx('click'); msg(label + ' · +' + n + ' hunger' + (hp ? ', +' + hp + ' HP' : ''), 2400); hungerHud(); }
+function eatSnack() { if (HUN.v >= 98) { msg('You are not hungry', 1400); return false; } if (BAG.snack > 0) { BAG.snack--; bagHud(); eatFood(25, 0, '🥪 You ate a snack'); return true; } msg('No snack in your bag. Buy one at a 🧺 Supermarket', 2400); return false; }
+function homeFridge() { if (BAG.groceries > 0 && HUN.v < 98) { BAG.groceries--; bagHud(); eatFood(60, 8, '🍳 You cooked a meal from the fridge'); } else if (BAG.groceries <= 0) msg('🧊 The fridge is empty. Buy 🧺 Groceries at a supermarket', 3000); else msg('You are not hungry right now', 1600); }
+function goHome() { const b = myHomeB(); if (!b) { msg('No home found', 1500); return; } setWaypoint(b.x, b.z, 'My Home', 'myhome'); msg('📍 GPS is set to your home 🏠 (follow the pink line)', 3000); }
+function foodItems(b) {
+  const eat = (name, desc, cost, hunger, hp) => ({ name, desc: desc + ' · +' + hunger + ' hunger' + (hp ? ', +' + hp + ' HP' : ''), cost: () => cost, can: () => HUN.v < 98, no: 'FULL', buy: () => { eatFood(hunger, hp, name); } });
+  const carry = (name, desc, cost, key, add, cap) => ({ name, desc: () => desc + ' · you carry ' + BAG[key], cost: () => cost, can: () => BAG[key] < cap, no: 'MAX', buy: () => { BAG[key] = Math.min(cap, BAG[key] + add); bagHud(); } });
+  if (b.purpose === 'market') return [carry('🧺 Groceries bag', 'Open your home fridge to cook (6 meals)', 45, 'groceries', 6, 18), carry('🥪 Snack pack', 'Eat anywhere with X (+25)', 6, 'snack', 1, 6), eat('🍎 Fruit & yoghurt', 'Eat now', 9, 30, 5), eat('🥤 Cold soda', 'Drink now', 3, 8, 0), carry('💧 Water jug', 'For overheated engines', 10, 'water', 1, 9)];
+  return [eat('🍔 Burger', 'Hot and fresh', 10, 40, 0), eat('🍕 Pizza slice', 'Cheesy', 7, 30, 0), eat('🍗 Chicken meal', 'Big plate', 18, 60, 10), eat('🥗 Family feast', 'Fills you right up', 40, 100, 25), eat('☕ Coffee', 'Quick pick-me-up', 4, 5, 0)];
+}
+function openFood(b) { openShop(foodItems(b), (b.purpose === 'market' ? '🧺 ' : '🍔 ') + (b.pname || 'Food')); }
+function hungerTick(dt) {
+  if (typeof ADMIN !== 'undefined' && ADMIN.on) HUN.v = 100;
+  else if (!shopOpen) {
+    HUN.v = Math.max(0, HUN.v - dt * (100 / 720) * (keys.ShiftLeft || keys.ShiftRight ? 1.5 : 1) * (inCar ? 0.6 : 1));
+    if (HUN.v < 30 && HUN.warn < 1) { HUN.warn = 1; msg('🍔 You are getting hungry! Buy food at a 🧺 Supermarket or 🍔 Diner, or eat at home (X = snack)', 5200); }
+    if (HUN.v < 10 && HUN.warn < 2) { HUN.warn = 2; msg('😵 Starving! Eat something now or you will start losing health', 4500); }
+    if (HUN.v > 40) HUN.warn = 0;
+    if (HUN.v <= 0) { HUN.hurtT -= dt; if (HUN.hurtT <= 0) { HUN.hurtT = 3; if (P.hp > 6) { P.hp = Math.max(5, P.hp - 2); hud(); } } }
+  }
+  HUN.hudT -= dt; if (HUN.hudT <= 0) { HUN.hudT = 0.3; hungerHud(); }
+  HUN.saveT -= dt; if (HUN.saveT <= 0) { HUN.saveT = 8; try { localStorage.setItem('mw_hunger', JSON.stringify({ v: Math.round(HUN.v) })); } catch (e) {} }
+}
+{ const b = myHomeB(); if (b) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 46, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x2ecc71, transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(b.x, b.h + 23, b.z); m.userData.noShadow = true; scene.add(m); b.beacon = m; } }
+try { if (!localStorage.getItem('mw_homeseen')) { localStorage.setItem('mw_homeseen', '1'); setTimeout(() => { try { msg('🏠 Your own house is marked on the map. Open your phone (P) → Home for GPS.', 7000); } catch (e) {} }, 4000); } } catch (e) {}
 
 // ---------- resources ----------
 const nodes = [];
@@ -2742,6 +2781,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') swapWeapon();
   if (e.code === 'KeyE') toggleCar();
   if (e.code === 'KeyY' && typeof askKey === 'function') askKey();
+  if (e.code === 'KeyX' && !shopOpen && typeof eatSnack === 'function') eatSnack();
   if (e.code === 'KeyT') { e.preventDefault(); openChat(); }
   if (e.code === 'KeyF' && !inCar) punch();
   if (e.code >= 'Digit1' && e.code <= 'Digit6') selBlock(+e.code.slice(5) - 1);
@@ -2869,6 +2909,9 @@ function bx(g, w, h, d, x, y, z, col) { const m = new THREE.Mesh(new THREE.BoxGe
 function mkFurn(type, g) {
   const legs = (w, d, h, col, th) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, th, h, th, sx * w, h / 2, sz * d, col); };
   switch (type) {
+    case 'sofa': bx(g, 2.2, 0.45, 0.95, 0, 0.225, 0, 0x3a4a6b); bx(g, 2.2, 0.55, 0.22, 0, 0.72, -0.4, 0x2f3d5a); bx(g, 0.22, 0.32, 0.95, -1.1, 0.6, 0, 0x2f3d5a); bx(g, 0.22, 0.32, 0.95, 1.1, 0.6, 0, 0x2f3d5a); bx(g, 0.95, 0.12, 0.7, -0.5, 0.5, 0.1, 0x4a5d85); bx(g, 0.95, 0.12, 0.7, 0.5, 0.5, 0.1, 0x4a5d85); break;
+    case 'tv': bx(g, 1.8, 0.5, 0.5, 0, 0.25, 0, 0x4a3320); bx(g, 1.5, 0.85, 0.07, 0, 1.0, 0.02, 0x0b0d12); bx(g, 1.4, 0.74, 0.02, 0, 1.0, 0.065, 0x1a3a5c); break;
+    case 'ctable': bx(g, 1.2, 0.08, 0.6, 0, 0.42, 0, 0x5a3b22); for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.07, 0.4, 0.07, sx * 0.52, 0.2, sz * 0.24, 0x3b2616); break;
     case 'bed': bx(g, 1.8, 0.45, 1.9, 0, 0.225, 0, 0x6b4423); bx(g, 1.7, 0.22, 1.3, 0, 0.56, 0.3, 0xf2f2f2); bx(g, 1.0, 0.14, 0.4, 0, 0.7, -0.65, 0x4dabf7); bx(g, 1.8, 0.9, 0.12, 0, 0.7, -0.95, 0x6b4423); break;
     case 'table': bx(g, 1.8, 0.12, 1.2, 0, 0.85, 0, 0x9c6b3a); legs(0.8, 0.5, 0.85, 0x7a5230, 0.12); break;
     case 'chair': bx(g, 0.7, 0.1, 0.7, 0, 0.45, 0, 0x9c6b3a); bx(g, 0.7, 0.6, 0.1, 0, 0.8, -0.3, 0x9c6b3a); legs(0.28, 0.28, 0.45, 0x7a5230, 0.08); break;
@@ -2919,7 +2962,7 @@ function updateDoors(dt) {
 
 // ---------- interactive fixtures (E to use) ----------
 const useables = [], USEF = new Set(['lamp', 'sink', 'toilet', 'fridge', 'stove', 'bed']);
-const USEN = { nasadesk: 'ask reception', lamp: 'switch lamp', sink: 'turn tap', toilet: 'flush', fridge: 'open fridge', stove: 'use stove', bed: 'sleep' };
+const USEN = { foodbuy: 'buy food', nasadesk: 'ask reception', lamp: 'switch lamp', sink: 'turn tap', toilet: 'flush', fridge: 'open fridge', stove: 'use stove', bed: 'sleep' };
 function regUse(grp, f, owner) { const u = { grp, f, owner, st: 0, t: 0, snd: 0 }; useables.push(u); return u; }
 function unregOwner(o) { for (let i = useables.length - 1; i >= 0; i--) if (useables[i].owner === o) useables.splice(i, 1); }
 function nearestUse() { let b = null, bd = 2.8; for (const u of useables) { const d = Math.hypot(u.grp.position.x - P.pos.x, u.grp.position.z - P.pos.z); if (d < bd && Math.abs(u.grp.position.y - P.pos.y) < 2.5) { bd = d; b = u; } } return b; }
@@ -2928,7 +2971,7 @@ function useIt(u) {
   if (f === 'lamp') { u.st = u.st ? 0 : 1; ud.sph.color.setHex(u.st ? 0x555555 : 0xffe9a0); sfx('click'); }
   else if (f === 'sink') { u.st = u.st ? 0 : 1; ud.water.visible = !!u.st; u.t = 14; sfx('click'); if (BAG.water < 5) { BAG.water = 5; bagHud(); msg('💧 Filled your water jugs', 1500); } }
   else if (f === 'toilet') sfx('flush');
-  else if (f === 'fridge') { u.st = u.st ? 0 : 1; sfx('click'); }
+  else if (f === 'fridge') { u.st = u.st ? 0 : 1; sfx('click'); if (u.st && u.owner && u.owner.purpose === 'myhome') homeFridge(); }
   else if (f === 'stove') { u.st = u.st ? 0 : 1; ud.burn.forEach(m => m.color.setHex(u.st ? 0xff4422 : 0x222222)); sfx('click'); if (u.st) sfx('sizzle'); }
   else if (f === 'elevcall') elevCall(u.owner, u.k);
   else if (f === 'nasadesk') nasaDesk();
@@ -2939,7 +2982,8 @@ function useIt(u) {
   else if (f.startsWith('ent')) entUse(f, u.owner);
   else if (f.startsWith('bk')) bkUse(f, u.owner);
   else if (f.startsWith('pl')) planetUse(f, u.owner);
-  else if (f === 'bed') { dayT = 0.27; msg('You slept. Good morning!', 2200); sfx('click'); }
+  else if (f === 'foodbuy') openFood(u.owner);
+  else if (f === 'bed') { dayT = 0.27; if (u.owner && u.owner.purpose === 'myhome') { P.hp = maxHp(); hud(); msg('😴 You slept in your own bed. Fully rested!', 2600); } else msg('You slept. Good morning!', 2200); sfx('click'); }
 }
 function tryUse() { const u = nearestUse(); if (!u) return false; useIt(u); return true; }
 function updateUse(dt) {
@@ -2964,7 +3008,7 @@ function mkCityDoor(b) {
 }
 function spawnInterior(b) {
   let sd = (b.id * 7919 + 13) % 2147483647 || 1; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const kind = b.purpose ? ({ school: 'school', university: 'prison', company: 'office', nasa: 'prison', mall: 'prison', police: 'office', bank: 'office', prison: 'prison' })[b.purpose] : ['home', 'office', 'store', 'cafe'][Math.floor(r() * 4)], groups = [], PI = Math.PI, crowd = [];
+  const kind = b.purpose ? ({ school: 'school', university: 'prison', company: 'office', nasa: 'prison', mall: 'prison', myhome: 'myhome', market: 'store', diner: 'cafe', police: 'office', bank: 'office', prison: 'prison' })[b.purpose] : ['home', 'office', 'store', 'cafe'][Math.floor(r() * 4)], groups = [], PI = Math.PI, crowd = [];
   const put = (type, x, z, rot) => { if (b.vault && x > b.vault.x0 && x < b.vault.x1 && z > b.vault.z0 && z < b.vault.z1) return; if (b.shaft && x > b.shaft.x0 - 1 && x < b.shaft.x1 + 1 && z > b.shaft.z0 - 1 && z < b.shaft.z1 + 1) return; const g = new THREE.Group(); mkFurn(type, g); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); groups.push(g); if (USEF.has(type)) regUse(g, type, b); };
   const slots = [];
   for (const sr of [0, PI / 2, PI, -PI / 2]) {
@@ -2973,7 +3017,7 @@ function spawnInterior(b) {
     for (let u = -Lw / 2 + 2.9; u <= Lw / 2 - 2.9; u += 2.3) { if (sr === b.ry && Math.abs(u) < 2.6) continue; slots.push({ x: b.x + sx * (half - CT - 0.95) + tx * u, z: b.z + sz * (half - CT - 0.95) + tz * u, rot: sr + PI }); }
   }
   for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
-  const WALL = { prison: [], home: ['bed', 'fridge', 'stove', 'sink', 'shelf', 'toilet', 'tub', 'lamp', 'plant', 'bed'], office: ['shelf', 'shelf', 'plant', 'lamp', 'shelf', 'sink', 'toilet', 'plant'], store: ['shelf', 'shelf', 'shelf', 'shelf', 'fridge', 'plant', 'lamp', 'shelf'], cafe: ['stove', 'fridge', 'sink', 'shelf', 'plant', 'lamp', 'toilet', 'plant'], school: ['shelf', 'shelf', 'plant', 'lamp', 'shelf', 'toilet', 'sink', 'plant'] }[kind];
+  const WALL = { prison: [], myhome: ['bed', 'lamp', 'shelf', 'fridge', 'stove', 'sink', 'plant', 'toilet', 'tub'], home: ['bed', 'fridge', 'stove', 'sink', 'shelf', 'toilet', 'tub', 'lamp', 'plant', 'bed'], office: ['shelf', 'shelf', 'plant', 'lamp', 'shelf', 'sink', 'toilet', 'plant'], store: ['shelf', 'shelf', 'shelf', 'shelf', 'fridge', 'plant', 'lamp', 'shelf'], cafe: ['stove', 'fridge', 'sink', 'shelf', 'plant', 'lamp', 'toilet', 'plant'], school: ['shelf', 'shelf', 'plant', 'lamp', 'shelf', 'toilet', 'sink', 'plant'] }[kind];
   slots.forEach((sl, i) => { if (i < WALL.length) put(WALL[i], sl.x, sl.z, sl.rot); });
   const set = (x, z) => { put('table', x, z, 0); put('chair', x - 1.3, z, PI / 2); put('chair', x + 1.3, z, -PI / 2); };
   const sit = (x, z, yaw) => { if (crowd.length >= 6) return; let c; try { c = mkCitizen('sitter', x, z, yaw, { home: new V3(x, 0, z), isStatic: true, sit: true }); } catch (e) { return; } if (b.purpose === 'school') c.g.scale.setScalar(0.65); crowd.push(c); };
@@ -2983,8 +3027,10 @@ function spawnInterior(b) {
     try { const tx = b.x - ox * (hf - CT - 1.7), tz = b.z - oz * (hf - CT - 1.7), tc = mkCitizen('teacher', tx, tz, b.ry + PI, { home: new V3(tx, 0, tz), isStatic: true, inst: b }); tc.teacher = true; crowd.push(tc); } catch (e) {}
   }
   if (kind === 'school') {} else if (Math.min(b.w, b.d) >= 9) {
-    if (kind === 'home') { put('rug', b.x, b.z, 0); set(b.x, b.z); } else if (kind === 'office') { set(b.x - 2.5, b.z); set(b.x + 2.5, b.z + 1.5); } else if (kind === 'cafe') { set(b.x - 2.2, b.z); set(b.x + 2.2, b.z); } else if (kind !== 'prison') put('table', b.x, b.z, 0);
+    if (kind === 'home' || kind === 'myhome') { put('rug', b.x, b.z, 0); set(b.x, b.z); } else if (kind === 'office') { set(b.x - 2.5, b.z); set(b.x + 2.5, b.z + 1.5); } else if (kind === 'cafe') { set(b.x - 2.2, b.z); set(b.x + 2.2, b.z); } else if (kind !== 'prison') put('table', b.x, b.z, 0);
   }
+  if (b.purpose === 'myhome') { const sl = slots[WALL.length] || slots[slots.length - 1]; if (sl) { const sr = sl.rot - PI, sx = Math.sin(sr), sz = Math.cos(sr); put('tv', sl.x, sl.z, sl.rot); put('sofa', b.x + sx * 2.5, b.z + sz * 2.5, sr); put('ctable', b.x + sx * 3.5, b.z + sz * 3.5, sr); } }
+  if (b.purpose === 'market' || b.purpose === 'diner') { const fg = new THREE.Group(); fg.position.set(b.x, 0, b.z); scene.add(fg); groups.push(fg); const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.45), new THREE.MeshBasicMaterial({ map: signTex(b.purpose === 'market' ? 'BUY FOOD' : 'ORDER FOOD', 'press E', b.purpose === 'market' ? '#c0392b' : '#e67e22', '#ffffff') })); sg.position.y = 1.9; sg.rotation.y = b.ry; fg.add(sg); regUse(fg, 'foodbuy', b); }
   b.int = { groups, crowd, door: mkCityDoor(b), slots: slots.slice() };
   if (kind === 'prison') { if (b.purpose === 'mall') b.int.pkeys = buildMallInterior(b, groups); else if (b.purpose === 'university') b.int.pkeys = buildUniInterior(b, groups); else if (b.purpose === 'nasa') { const r = buildNasaInterior(b, groups); b.int.pkeys = r.keys; b.int.ndoors = r.doors; } else b.int.pkeys = buildPrisonInterior(b, groups); }
   if (b.floors >= 2 && b.shaft) b.int.elev = mkElevator(b, groups);
@@ -3202,20 +3248,21 @@ const ITEMS = [
   { name: 'New bike', desc: 'Delivered next to you', cost: () => 40, can: () => true, buy: () => spawnBikeNearby() },
   { name: 'New car', desc: 'Delivered next to you', cost: () => 200, can: () => true, buy: () => spawnCarNearby() },
 ];
+let SHOPLIST = ITEMS;
 function renderShop() {
   $('shopmoney').textContent = '$' + money;
   const box = $('shopitems'); box.innerHTML = '';
-  for (const it of ITEMS) {
+  for (const it of SHOPLIST) {
     const row = document.createElement('div'); row.className = 'srow';
     const cost = it.cost(), ok = it.can();
     const info = document.createElement('div'); info.innerHTML = '<b></b><br><small></small>';
     info.firstChild.textContent = it.name; info.lastChild.textContent = typeof it.desc === 'function' ? it.desc() : it.desc;
-    const b = document.createElement('button'); b.textContent = ok ? '$' + cost : 'MAX'; b.disabled = !ok || money < cost;
+    const b = document.createElement('button'); b.textContent = ok ? '$' + cost : (it.no || 'MAX'); b.disabled = !ok || money < cost;
     b.onclick = () => { if (money < cost || !it.can()) return; if (it.buy() === false) { msg('No room for that here', 1200); return; } money -= cost; sfx('place'); save(); hud(); renderShop(); };
     row.append(info, b); box.appendChild(row);
   }
 }
-function openShop() { shopOpen = true; for (const k in keys) keys[k] = false; document.exitPointerLock && document.exitPointerLock(); renderShop(); $('shop').style.display = 'block'; }
+function openShop(list, title) { SHOPLIST = list || ITEMS; { const t = $('shop').querySelector('b'); if (t) t.textContent = title || 'Shop'; } shopOpen = true; for (const k in keys) keys[k] = false; document.exitPointerLock && document.exitPointerLock(); renderShop(); $('shop').style.display = 'block'; }
 function closeShop() { if (closeBoot()) return; if (phoneOpen) { closePhone(); return; } if (mapOpen) { closeMap(); return; } shopOpen = false; $('shop').style.display = 'none'; }
 $('shopclose').addEventListener('click', closeShop);
 
@@ -3634,7 +3681,7 @@ function trafficStep(c, dt) {
 function updateTraffic(dt) { trafT -= dt; if (trafT <= 0) { trafT = 0.5; manageTraffic(); } for (const c of cars) if (c.ai && c !== inCar) trafficStep(c, dt); }
 
 // ---- life at the institutions: school day (class / break / home time), gates, guards, students, staff ----
-const INST_JOBS = { school: ['kid', 6], university: ['student', 6], company: ['suit', 3], nasa: ['suit', 4], mall: ['suit', 0], police: ['suit', 0], bank: ['suit', 0], prison: ['suit', 0] };
+const INST_JOBS = { school: ['kid', 6], university: ['student', 6], company: ['suit', 3], nasa: ['suit', 4], mall: ['suit', 0], police: ['suit', 0], bank: ['suit', 0], prison: ['suit', 0], myhome: ['suit', 0], market: ['suit', 0], diner: ['suit', 0] };
 let instT = 0;
 function instTgt(c) {
   const b = c.inst, ox = Math.sin(b.ry), oz = Math.cos(b.ry), tx = Math.cos(b.ry), tz = -Math.sin(b.ry), u = (Math.random() - 0.5) * 12, o = Math.random() * 2;
@@ -3915,8 +3962,8 @@ function renderPhone() {
   const rowOf = (c, sub, onclick, dot) => { const r = mk('div', 'pp-row', ppAv(c.r) + '<div><div class="pp-name">' + ppEsc(c.r.name) + '</div><div class="pp-sub">' + sub + '</div></div>' + (dot ? '<div class="pp-dot">' + dot + '</div>' : '')); r.onclick = onclick; return r; };
   const byName = [...contacts].sort((a, b) => a.r.name.localeCompare(b.r.name)), empty = () => mk('p', '', '<div style="opacity:.75;padding:18px 8px;line-height:1.5">No contacts yet.<br>Walk up to someone and press <b>Y</b> to ask for their number.</div>');
   if (PP.scr === 'home') {
-    const g = mk('div', 'pp-grid'), apps = [['Contacts', '👤', '#2ea44f', 'contacts', 0], ['Messages', '💬', '#2e86de', 'msgs', ppUnread()], ['Calls', '📞', '#e0443e', 'calls', 0], ['Family', '❤️', '#c2185b', 'family', 0], ['Map', '🗺️', '#f39c12', 'map', 0]];
-    for (const [n, ic, col, s, b] of apps) { const a = mk('div', 'pp-app', '<div class="pp-ico" style="background:' + col + '">' + ic + '</div>' + n + (b ? '<div class="pp-badge">' + b + '</div>' : '')); a.onclick = () => { if (s === 'map') { closePhone(); if (typeof openMap === 'function') openMap(); } else go(s, null); }; g.appendChild(a); }
+    const g = mk('div', 'pp-grid'), apps = [['Contacts', '👤', '#2ea44f', 'contacts', 0], ['Messages', '💬', '#2e86de', 'msgs', ppUnread()], ['Calls', '📞', '#e0443e', 'calls', 0], ['Family', '❤️', '#c2185b', 'family', 0], ['Home', '🏠', '#27ae60', 'home', 0], ['Map', '🗺️', '#f39c12', 'map', 0]];
+    for (const [n, ic, col, s, b] of apps) { const a = mk('div', 'pp-app', '<div class="pp-ico" style="background:' + col + '">' + ic + '</div>' + n + (b ? '<div class="pp-badge">' + b + '</div>' : '')); a.onclick = () => { if (s === 'map') { closePhone(); if (typeof openMap === 'function') openMap(); } else if (s === 'home') { closePhone(); goHome(); } else go(s, null); }; g.appendChild(a); }
     body.appendChild(g); body.appendChild(mk('div', 'pp-sub', '<div style="text-align:center;opacity:.6;padding:6px">' + contacts.length + ' contact' + (contacts.length === 1 ? '' : 's') + ' · scroll or use ↑ ↓</div>'));
   } else if (PP.scr === 'contacts') {
     if (!byName.length) body.appendChild(empty()); for (const c of byName) body.appendChild(rowOf(c, ppEsc(c.r.label) + ' · ' + resNumber(c.r), () => go('contact', c)));
@@ -4887,7 +4934,7 @@ function famAct(r, k) {
 }
 function marry(r) {
   FAM.spouse = { id: r.id, name: r.name, role: r.role, label: r.label }; FAM.aff[r.id] = 100; r.fam = 1; unmatRes(r); r.vis = null; r.dateOn = 0; money += 300; hud();
-  if (!FAM.home) { const b = nearestBld(P.pos); if (b) FAM.home = { x: b.x, z: b.z }; } famSave();
+  if (!FAM.home) { const b = myHomeB() || nearestBld(P.pos); if (b) FAM.home = { x: b.x, z: b.z }; } famSave();
   famBanner('💒 ' + r.name + ' said YES!\nYou are married. +$300 in wedding gifts', 3600); msg('💍 Married to ' + r.name + '! Stand near a house and press 🏠 in the phone to change your family home', 6000);
 }
 function famPhone(r, e) {
@@ -4913,7 +4960,7 @@ function newDay() {
 function famMember(key, mk) { // spawn / remove a family citizen standing outside the home
   const c0 = FAM.mem[key]; if (c0 && !c0.dead) return c0; return null;
 }
-function famHome() { if (!FAM.home) return null; return buildings.find(b => Math.abs(b.x - FAM.home.x) < 1 && Math.abs(b.z - FAM.home.z) < 1) || null; }
+function famHome() { if (!FAM.home) return FAM.spouse ? myHomeB() : null; return buildings.find(b => Math.abs(b.x - FAM.home.x) < 1 && Math.abs(b.z - FAM.home.z) < 1) || null; }
 const famMonth = () => FAM.preg ? Math.min(9, Math.floor(FAM.preg.t / 1.5 * 9) + 1) : 0;
 function giveBirth() { const g = Math.random() < 0.5 ? 'b' : 'g', n = pick(NAMES); FAM.kids.push({ n, age: 0, g, pm: -1 }); FAM.preg = null; famSave(); famBanner('👶 ' + (FAM.spouse ? FAM.spouse.name : 'She') + ' gave birth to ' + (g === 'b' ? 'a baby boy' : 'a baby girl') + '!\nWelcome, ' + n, 3800); msg('👶 ' + n + ' is born! Mother and baby are healthy', 6000); }
 function famBelly(c, tt) { const p = (tt !== undefined ? tt : FAM.preg && FAM.preg.t) > 0.17 ? Math.min(1, (tt !== undefined ? tt : FAM.preg.t) / 1.5) : 0; if (!p) { if (c.belly) { c.g.remove(c.belly); c.belly = null; } return; } if (!c.belly) { c.belly = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), new THREE.MeshLambertMaterial({ color: 0xd9d9d9 })); c.belly.position.set(0, 1.02, 0.2); c.g.add(c.belly); } c.belly.scale.setScalar(0.45 + 1.15 * p); c.belly.position.z = 0.17 + 0.1 * p; }
@@ -5044,7 +5091,7 @@ function a51ExTick(dt) {
 
 // ---- GPS map: every place on a full-screen map, tap to set a waypoint, route follows you like GTA ----
 const gSnap = v => Math.round((v - 25) / 50) * 50 + 25;
-const PLACE_TYPES = { airport: ['✈️', '#2e86de', 'Airport'], school: ['🏫', '#e67e22', 'Schools'], university: ['🎓', '#8e44ad', 'Universities'], company: ['🏢', '#2e86de', 'Companies'], nasa: ['🚀', '#e0301e', 'NASA'], police: ['🚔', '#1e3a8a', 'Police'], bank: ['🏦', '#16a085', 'Banks'], prison: ['🔒', '#7f8c8d', 'Prison'], shop: ['🛒', '#f1c40f', 'Shop'], mall: ['🛍', '#e84393', 'Mall'], fair: ['🎡', '#f39c12', 'Fun Fair'], area51: ['👽', '#27ae60', 'Area 51'], plaza: ['🎰', '#e91e8c', 'Entertainment Plaza'] };
+const PLACE_TYPES = { airport: ['✈️', '#2e86de', 'Airport'], school: ['🏫', '#e67e22', 'Schools'], university: ['🎓', '#8e44ad', 'Universities'], company: ['🏢', '#2e86de', 'Companies'], nasa: ['🚀', '#e0301e', 'NASA'], police: ['🚔', '#1e3a8a', 'Police'], bank: ['🏦', '#16a085', 'Banks'], prison: ['🔒', '#7f8c8d', 'Prison'], shop: ['🛒', '#f1c40f', 'Shop'], mall: ['🛍', '#e84393', 'Mall'], fair: ['🎡', '#f39c12', 'Fun Fair'], area51: ['👽', '#27ae60', 'Area 51'], plaza: ['🎰', '#e91e8c', 'Entertainment Plaza'], myhome: ['🏠', '#27ae60', 'My Home'], market: ['🧺', '#c0392b', 'Supermarkets'], diner: ['🍔', '#e67e22', 'Diners'] };
 let placeList = null; const places = () => placeList || (placeList = institutions.map(b => ({ x: b.x, z: b.z, type: b.purpose, name: b.pname, b })).concat([{ x: SHOP.x, z: SHOP.z, type: 'shop', name: 'General Shop', b: null }].concat(EXTRA_PLACES)));
 let gwp = null, route = null, gpsT = 0, gbeam = null, mapOpen = false, bmRaf = 0;
 const gpsEl = document.createElement('div'); gpsEl.className = 'gps-chip'; gpsEl.style.cssText = 'display:none'; document.body.appendChild(gpsEl);
@@ -6794,7 +6841,7 @@ ren.setAnimationLoop(now => {
   { const pre = isTouch ? 'Tap DOOR: ' : 'Press E: '; let ht = ''; let carNear = null; if (!inCar) for (const c of cars) if (!c.dead && dist2(c.pos, P.pos) < 5) { carNear = c; break; } if (!inCar && !shopOpen) { if (shopNear()) ht = pre + 'open shop'; else { const u = nearestUse(), sv = u ? null : carServiceTarget(); if (u) ht = pre + USEN[u.f]; else if (sv) ht = pre + carServiceText(sv); else if (carNear) ht = pre + (carNear.bike ? 'get on bike' : 'open door'); else { const cz = nearestCitizen(); if (cz) ht = pre + 'talk to ' + cz.name + ' (' + (cz.label || cz.job) + ')'; } } } if (isTouch) { const cb = $('car'), want = !shopOpen && (inCar || !!ht); const lbl = inCar ? (inCar.bike ? 'OFF' : 'EXIT') : (carNear && !shopNear() && !nearestUse() ? 'DOOR' : 'USE'); if (cb._w !== want) { cb._w = want; cb.style.display = want ? 'flex' : 'none'; } if (cb._l !== lbl) { cb._l = lbl; cb.textContent = lbl; } } if (ht !== hintTxt) { hintTxt = ht; $('hint').textContent = ht; $('hint').style.display = ht ? 'block' : 'none'; } }
   miniT -= dt; if (miniT <= 0) { miniT = 0.066; if (!PL.on) drawMini(); }
   if (inCar) driveCar(dt); else if (enter) updateEnter(dt); else playerStep(dt);
-  updatePlayerModel(dt); if (typeof spaceTick === 'function') spaceTick(dt); carHeatTick(dt); carLidTick(dt); if (!inCar) engHudHide();
+  updatePlayerModel(dt); if (typeof spaceTick === 'function') spaceTick(dt); carHeatTick(dt); carLidTick(dt); if (typeof hungerTick === 'function') hungerTick(dt); if (!inCar) engHudHide();
   if (held && mode === 'fight' && !inCar && !A51.fly) shoot();
   for (let i = enemies.length - 1; i >= 0; i--) { if (!enemies[i]) continue; if (enemies[i].dead) enemies.splice(i, 1); else enemyStep(enemies[i], dt); }
   spawnT -= dt; if (!PL.on && spawnT <= 0 && enemies.length < (inSlum(P.pos.x, P.pos.z) ? 18 : 10)) { spawnEnemy(); spawnT = 3; }

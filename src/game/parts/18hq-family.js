@@ -29,7 +29,7 @@ function famAct(r, k) {
 }
 function marry(r) {
   FAM.spouse = { id: r.id, name: r.name, role: r.role, label: r.label }; FAM.aff[r.id] = 100; r.fam = 1; unmatRes(r); r.vis = null; r.dateOn = 0; money += 300; hud();
-  if (!FAM.home) { const b = nearestBld(P.pos); if (b) FAM.home = { x: b.x, z: b.z }; } famSave();
+  if (!FAM.home) { const b = myHomeB() || nearestBld(P.pos); if (b) FAM.home = { x: b.x, z: b.z }; } famSave();
   famBanner('💒 ' + r.name + ' said YES!\nYou are married. +$300 in wedding gifts', 3600); msg('💍 Married to ' + r.name + '! Stand near a house and press 🏠 in the phone to change your family home', 6000);
 }
 function famPhone(r, e) {
@@ -55,7 +55,7 @@ function newDay() {
 function famMember(key, mk) { // spawn / remove a family citizen standing outside the home
   const c0 = FAM.mem[key]; if (c0 && !c0.dead) return c0; return null;
 }
-function famHome() { if (!FAM.home) return null; return buildings.find(b => Math.abs(b.x - FAM.home.x) < 1 && Math.abs(b.z - FAM.home.z) < 1) || null; }
+function famHome() { if (!FAM.home) return FAM.spouse ? myHomeB() : null; return buildings.find(b => Math.abs(b.x - FAM.home.x) < 1 && Math.abs(b.z - FAM.home.z) < 1) || null; }
 const famMonth = () => FAM.preg ? Math.min(9, Math.floor(FAM.preg.t / 1.5 * 9) + 1) : 0;
 function giveBirth() { const g = Math.random() < 0.5 ? 'b' : 'g', n = pick(NAMES); FAM.kids.push({ n, age: 0, g, pm: -1 }); FAM.preg = null; famSave(); famBanner('👶 ' + (FAM.spouse ? FAM.spouse.name : 'She') + ' gave birth to ' + (g === 'b' ? 'a baby boy' : 'a baby girl') + '!\nWelcome, ' + n, 3800); msg('👶 ' + n + ' is born! Mother and baby are healthy', 6000); }
 function famBelly(c, tt) { const p = (tt !== undefined ? tt : FAM.preg && FAM.preg.t) > 0.17 ? Math.min(1, (tt !== undefined ? tt : FAM.preg.t) / 1.5) : 0; if (!p) { if (c.belly) { c.g.remove(c.belly); c.belly = null; } return; } if (!c.belly) { c.belly = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), new THREE.MeshLambertMaterial({ color: 0xd9d9d9 })); c.belly.position.set(0, 1.02, 0.2); c.g.add(c.belly); } c.belly.scale.setScalar(0.45 + 1.15 * p); c.belly.position.z = 0.17 + 0.1 * p; }

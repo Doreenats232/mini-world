@@ -2,8 +2,8 @@
 // Only cars that really have a bonnet or a boot get one (a cab-over lorry has no bonnet, a tractor has no boot, a mid-engine sports car has its engine at the back).
 // The engine warms up while you drive. If it gets too hot: stop, open the bonnet (E at the front), pour water in (or just leave the bonnet open and let it cool).
 // Keep driving an overheated car and the engine blows.
-const BAG = { water: 0, repair: 0, medkit: 0, cash: 0 };            // what you carry; cash = $100 bundles
-const BAGITEMS = [['water', '💧', 'Water jug'], ['repair', '🔧', 'Repair kit'], ['medkit', '🩹', 'Medkit'], ['cash', '💵', '$100 bundle']];
+const BAG = { water: 0, repair: 0, medkit: 0, cash: 0, groceries: 0, snack: 0 };            // what you carry; cash = $100 bundles
+const BAGITEMS = [['water', '💧', 'Water jug'], ['repair', '🔧', 'Repair kit'], ['medkit', '🩹', 'Medkit'], ['cash', '💵', '$100 bundle'], ['groceries', '🧺', 'Groceries'], ['snack', '🥪', 'Snack']];
 try { const s0 = JSON.parse(localStorage.getItem('mw_save') || 'null'); if (s0 && s0.bg) for (const k in BAG) BAG[k] = s0.bg[k] | 0; } catch (e) {}
 const CARFEAT = {
   sedan: { bonnet: 'front', boot: 'rear', bootName: 'boot', cap: 12 }, hatch: { bonnet: 'front', boot: 'rear', bootName: 'tailgate', cap: 10 },

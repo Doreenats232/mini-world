@@ -236,3 +236,6 @@ body.touch #engtemp, body.touch #spacehud { top: var(--pt) !important; bottom: a
 @media (orientation: portrait) { body.touch #engtemp, body.touch #spacehud { top: 236px !important; } }
 /* the "Press E" hint sits above the button grid, not on top of it */
 body.touch #hint { bottom: calc(var(--pb) + 3 * var(--cell) + 8px); }
+
+#hg { position: relative; margin-top: 8px; height: 7px; width: 100%; background: rgba(255, 255, 255, 0.09); border-radius: 99px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.08); }
+#hg i { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, #f59e0b, #fbbf24 60%, #a3e635); transition: width 0.4s ease; }

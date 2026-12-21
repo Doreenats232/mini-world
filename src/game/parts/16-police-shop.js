@@ -95,20 +95,21 @@ const ITEMS = [
   { name: 'New bike', desc: 'Delivered next to you', cost: () => 40, can: () => true, buy: () => spawnBikeNearby() },
   { name: 'New car', desc: 'Delivered next to you', cost: () => 200, can: () => true, buy: () => spawnCarNearby() },
 ];
+let SHOPLIST = ITEMS;
 function renderShop() {
   $('shopmoney').textContent = '$' + money;
   const box = $('shopitems'); box.innerHTML = '';
-  for (const it of ITEMS) {
+  for (const it of SHOPLIST) {
     const row = document.createElement('div'); row.className = 'srow';
     const cost = it.cost(), ok = it.can();
     const info = document.createElement('div'); info.innerHTML = '<b></b><br><small></small>';
     info.firstChild.textContent = it.name; info.lastChild.textContent = typeof it.desc === 'function' ? it.desc() : it.desc;
-    const b = document.createElement('button'); b.textContent = ok ? '$' + cost : 'MAX'; b.disabled = !ok || money < cost;
+    const b = document.createElement('button'); b.textContent = ok ? '$' + cost : (it.no || 'MAX'); b.disabled = !ok || money < cost;
     b.onclick = () => { if (money < cost || !it.can()) return; if (it.buy() === false) { msg('No room for that here', 1200); return; } money -= cost; sfx('place'); save(); hud(); renderShop(); };
     row.append(info, b); box.appendChild(row);
   }
 }
-function openShop() { shopOpen = true; for (const k in keys) keys[k] = false; document.exitPointerLock && document.exitPointerLock(); renderShop(); $('shop').style.display = 'block'; }
+function openShop(list, title) { SHOPLIST = list || ITEMS; { const t = $('shop').querySelector('b'); if (t) t.textContent = title || 'Shop'; } shopOpen = true; for (const k in keys) keys[k] = false; document.exitPointerLock && document.exitPointerLock(); renderShop(); $('shop').style.display = 'block'; }
 function closeShop() { if (closeBoot()) return; if (phoneOpen) { closePhone(); return; } if (mapOpen) { closeMap(); return; } shopOpen = false; $('shop').style.display = 'none'; }
 $('shopclose').addEventListener('click', closeShop);
 

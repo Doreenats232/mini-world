@@ -14,6 +14,7 @@ const institutions = [];
   const SN = PRE.map((p, i) => p.toUpperCase() + ' ' + SUF[(i * 7 + 1) % 4]);
   const CP = ['MLD', 'Omega', 'Nova', 'Atlas', 'Pixel', 'Blue Sky', 'Titan', 'Helix', 'Apex', 'Zenith', 'Orbit', 'Delta', 'Prime', 'Vertex', 'Summit', 'Quantum', 'Falcon', 'Lion', 'Star', 'Metro', 'Crown', 'Vega', 'Aurora', 'Nimbus'], CS = ['TECH CORP', 'BANK HQ', 'ENERGY', 'LOGISTICS', 'STUDIOS', 'AIRWAYS', 'MOTORS', 'PHARMA'];
   const CN = CP.map((p, i) => p.toUpperCase() + ' ' + CS[(i * 5) % 8]);
+  take([...buildings].filter(b => !b.rich && !b.slum && b.h <= 9 && area(b) >= 130 && area(b) <= 330).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)), 'myhome', 1, 0, ['MY HOME']);
   take([...dtn].sort((a, b) => area(b) - area(a)), 'university', 6, 150, ['MLD UNIVERSITY', 'CITY COLLEGE', 'TECH INSTITUTE', 'ROYAL UNIVERSITY', 'NORTHGATE COLLEGE', 'SAINT PAUL UNIVERSITY']);
   take(buildings.filter(b => b.rich).sort((a, b) => area(b) - area(a)), 'nasa', 1, 0, ['NASA SPACE CENTRE']);
   take([...dtn].filter(b => b.h <= 18).sort((a, b) => area(b) - area(a)), 'prison', 1, 0, ['CITY PRISON']);
@@ -22,10 +23,13 @@ const institutions = [];
   take(dtn.filter(b => b.h <= 16 && area(b) >= 100).sort((a, b) => (a.id * 31 % 17) - (b.id * 31 % 17)), 'police', 1, 0, ['CENTRAL POLICE STATION']);
   take(buildings.filter(b => b.rich && b.h <= 12 && area(b) >= 100).sort((a, b) => b.id - a.id), 'police', 1, 0, ['EASTSIDE POLICE STATION']);
   take(buildings.filter(b => b.slum && area(b) >= 60).sort((a, b) => b.id - a.id), 'police', 1, 0, ['WESTSIDE POLICE STATION']);
+  take(buildings.filter(b => b.h <= 14 && area(b) >= 90 && area(b) <= 420).sort((a, b) => (a.id * 53 % 97) - (b.id * 53 % 97)), 'market', 4, 130, ['FRESH MART', 'CITY SUPERMARKET', 'CORNER GROCER', 'MEGA MART']);
+  take(buildings.filter(b => b.h <= 14 && area(b) >= 90 && area(b) <= 420).sort((a, b) => (a.id * 29 % 89) - (b.id * 29 % 89)), 'diner', 4, 130, ['BURGER HOUSE', 'PIZZA PALACE', 'GRILL & CHILL', 'TASTY BITES']);
   take(buildings.filter(b => b.h <= 14 && area(b) >= 90).sort((a, b) => (a.id * 7919 % 101) - (b.id * 7919 % 101)), 'school', 30, 55, SN);
   take(dtn.filter(b => b.h >= 28).sort((a, b) => b.h - a.h), 'company', 24, 45, CN);
 })();
 const INST_LOOK = { school: ['#e67e22', '#fff', 'SCHOOL'], university: ['#8e44ad', '#fff', 'UNIVERSITY'], company: ['#1f3a5f', '#e8f1ff', 'COMPANY'], nasa: ['#0b1a3a', '#ffffff', 'SPACE RESEARCH'], police: ['#10265c', '#ffffff', 'POLICE · CALL 999'], bank: ['#0f5132', '#ffe9a8', 'BANK · SAFE & SECURE'], prison: ['#3a3f45', '#e8e8e8', 'PRISON · NO ENTRY'] };
+Object.assign(INST_LOOK, { myhome: ['#1b7a3f', '#ffffff', 'HOME SWEET HOME'], market: ['#c0392b', '#ffffff', 'FRESH FOOD · GROCERIES'], diner: ['#e67e22', '#ffffff', 'HOT MEALS · OPEN'] });
 function signTex(text, sub, bg, fg) {
   return mkTex(512, 128, (g, w, h) => {
     g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
@@ -58,7 +62,10 @@ const INSTMATS = {
   prison: instMat((g, w, h) => { g.fillStyle = '#c9ccc4'; g.fillRect(0, 0, w, h); g.fillStyle = '#4d6a56'; g.fillRect(0, h * 0.52, w, h * 0.48); g.fillStyle = '#20262a'; g.fillRect(0, h * 0.52 - 2, w, 3); speck(g, w, h, 320, 'rgba(255,255,255,.12)', 'rgba(0,0,0,.14)'); g.fillStyle = 'rgba(30,25,15,.16)'; for (let x = 4; x < w; x += 14) g.fillRect(x, 0, 2, rr(8, h * 0.5)); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, 1, h); }, (g, w, h) => { g.fillStyle = '#6c7075'; g.fillRect(0, 0, w, h); speck(g, w, h, 700, 'rgba(255,255,255,.1)', 'rgba(0,0,0,.22)'); g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(0.5, 0.5, 63, 63); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(10, 20, 30, 6); }),
   nasa: instMat((g, w, h) => { g.fillStyle = '#dfe3e8'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b3a78'; g.fillRect(0, h * 0.82, w, h * 0.18); g.fillStyle = '#cf2f22'; g.fillRect(0, h * 0.8, w, 2); g.strokeStyle = 'rgba(60,80,120,.25)'; for (let x = 0; x < w; x += 21) { g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, h * 0.8); g.stroke(); } speck(g, w, h, 240, 'rgba(255,255,255,.2)', 'rgba(0,0,0,.07)'); }, (g, w, h) => { g.fillStyle = '#b9c0c8'; g.fillRect(0, 0, w, h); speck(g, w, h, 500, 'rgba(255,255,255,.2)', 'rgba(0,0,0,.1)'); g.strokeStyle = 'rgba(40,60,90,.35)'; g.strokeRect(0.5, 0.5, 63, 63); g.strokeStyle = 'rgba(255,255,255,.18)'; g.strokeRect(2.5, 2.5, 59, 59); }),
 };
-const INSTFAC = { school: 1, university: 3, company: 2, nasa: 0, police: 2, bank: 3, prison: 1 };
+INSTMATS.myhome = instMat((g, w, h) => band(g, w, h, '#f1e4cf', '#7b5a3a', 0.45, '#e8d6b8'), (g, w, h) => { for (let r = 0; r < 8; r++) { g.fillStyle = `hsl(28,${rr(38, 48)}%,${rr(36, 46)}%)`; g.fillRect(0, r * 8, w, 8); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(0, r * 8, w, 1); } speck(g, w, h, 120, 'rgba(255,255,255,.1)', 'rgba(0,0,0,.08)'); });
+INSTMATS.market = instMat((g, w, h) => band(g, w, h, '#f3f6f1', '#2f8f5b', 0.6, '#ffffff'), (g, w, h) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#d9ded6' : '#f2f4ef'; g.fillRect(x * 32, y * 32, 32, 32); } speck(g, w, h, 120, 'rgba(255,255,255,.2)', 'rgba(0,0,0,.08)'); });
+INSTMATS.diner = instMat((g, w, h) => band(g, w, h, '#fbe9d0', '#c0392b', 0.55, '#ffffff'), (g, w, h) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#222' : '#f1f1f1'; g.fillRect(x * 16, y * 16, 16, 16); } });
+const INSTFAC = { myhome: 1, market: 2, diner: 1, school: 1, university: 3, company: 2, nasa: 0, police: 2, bank: 3, prison: 1 };
 for (const b of institutions) {
   if (b.purpose === 'nasa') { b.h = Math.max(b.h, 10.5); if (b.rocketGrp) b.rocketGrp.position.y = b.h; }
   if (b.purpose === 'university') b.h = Math.max(9, Math.min(b.h, 13));

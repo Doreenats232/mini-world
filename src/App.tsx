@@ -58,6 +58,8 @@ function Hud({ off }: { off: boolean }) {
         </div>
         <div id="hp"><i /></div>
         <div className="hpline"><span>Health</span><span id="hpnum">100 / 100</span></div>
+        <div id="hg"><i /></div>
+        <div className="hpline"><span>Hunger</span><span id="hgnum">100%</span></div>
       </div>
 
       {/* toolbar */}
