@@ -58,7 +58,7 @@ function updateDoors(dt) {
 
 // ---------- interactive fixtures (E to use) ----------
 const useables = [], USEF = new Set(['lamp', 'sink', 'toilet', 'fridge', 'stove', 'bed']);
-const USEN = { foodbuy: 'buy food', nasadesk: 'ask reception', lamp: 'switch lamp', sink: 'turn tap', toilet: 'flush', fridge: 'open fridge', stove: 'use stove', bed: 'sleep' };
+const USEN = { foodbuy: 'buy food', homemeal: 'eat the meal', nasadesk: 'ask reception', lamp: 'switch lamp', sink: 'turn tap', toilet: 'flush', fridge: 'open fridge', stove: 'use stove', bed: 'sleep' };
 function regUse(grp, f, owner) { const u = { grp, f, owner, st: 0, t: 0, snd: 0 }; useables.push(u); return u; }
 function unregOwner(o) { for (let i = useables.length - 1; i >= 0; i--) if (useables[i].owner === o) useables.splice(i, 1); }
 function nearestUse() { let b = null, bd = 2.8; for (const u of useables) { const d = Math.hypot(u.grp.position.x - P.pos.x, u.grp.position.z - P.pos.z); if (d < bd && Math.abs(u.grp.position.y - P.pos.y) < 2.5) { bd = d; b = u; } } return b; }
@@ -79,6 +79,7 @@ function useIt(u) {
   else if (f.startsWith('bk')) bkUse(f, u.owner);
   else if (f.startsWith('pl')) planetUse(f, u.owner);
   else if (f === 'foodbuy') openFood(u.owner);
+  else if (f === 'homemeal') homeMeal();
   else if (f === 'bed') { dayT = 0.27; if (u.owner && u.owner.purpose === 'myhome') { P.hp = maxHp(); hud(); msg('😴 You slept in your own bed. Fully rested!', 2600); } else msg('You slept. Good morning!', 2200); sfx('click'); }
 }
 function tryUse() { const u = nearestUse(); if (!u) return false; useIt(u); return true; }
@@ -105,7 +106,7 @@ function mkCityDoor(b) {
 function spawnInterior(b) {
   let sd = (b.id * 7919 + 13) % 2147483647 || 1; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const kind = b.purpose ? ({ school: 'school', university: 'prison', company: 'office', nasa: 'prison', mall: 'prison', myhome: 'myhome', market: 'store', diner: 'cafe', police: 'office', bank: 'office', prison: 'prison' })[b.purpose] : ['home', 'office', 'store', 'cafe'][Math.floor(r() * 4)], groups = [], PI = Math.PI, crowd = [];
-  const put = (type, x, z, rot) => { if (b.vault && x > b.vault.x0 && x < b.vault.x1 && z > b.vault.z0 && z < b.vault.z1) return; if (b.shaft && x > b.shaft.x0 - 1 && x < b.shaft.x1 + 1 && z > b.shaft.z0 - 1 && z < b.shaft.z1 + 1) return; const g = new THREE.Group(); mkFurn(type, g); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); groups.push(g); if (USEF.has(type)) regUse(g, type, b); };
+  const put = (type, x, z, rot) => { if (b.purpose === 'myhome') (b.spots = b.spots || {})[type] = { x, z, rot }; if (b.vault && x > b.vault.x0 && x < b.vault.x1 && z > b.vault.z0 && z < b.vault.z1) return; if (b.shaft && x > b.shaft.x0 - 1 && x < b.shaft.x1 + 1 && z > b.shaft.z0 - 1 && z < b.shaft.z1 + 1) return; const g = new THREE.Group(); mkFurn(type, g); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); groups.push(g); if (USEF.has(type)) regUse(g, type, b); };
   const slots = [];
   for (const sr of [0, PI / 2, PI, -PI / 2]) {
     const sx = Math.round(Math.sin(sr)), sz = Math.round(Math.cos(sr)), tx = Math.round(Math.cos(sr)), tz = -Math.round(Math.sin(sr));
@@ -128,6 +129,7 @@ function spawnInterior(b) {
   if (b.purpose === 'myhome') { const sl = slots[WALL.length] || slots[slots.length - 1]; if (sl) { const sr = sl.rot - PI, sx = Math.sin(sr), sz = Math.cos(sr); put('tv', sl.x, sl.z, sl.rot); put('sofa', b.x + sx * 2.5, b.z + sz * 2.5, sr); put('ctable', b.x + sx * 3.5, b.z + sz * 3.5, sr); } }
   if (b.purpose === 'market' || b.purpose === 'diner') { const fg = new THREE.Group(); fg.position.set(b.x, 0, b.z); scene.add(fg); groups.push(fg); const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.45), new THREE.MeshBasicMaterial({ map: signTex(b.purpose === 'market' ? 'BUY FOOD' : 'ORDER FOOD', 'press E', b.purpose === 'market' ? '#c0392b' : '#e67e22', '#ffffff') })); sg.position.y = 1.9; sg.rotation.y = b.ry; fg.add(sg); regUse(fg, 'foodbuy', b); }
   b.int = { groups, crowd, door: mkCityDoor(b), slots: slots.slice() };
+  if (b.purpose === 'myhome') { const tg = new THREE.Group(); tg.position.set(b.x, 0, b.z); scene.add(tg); groups.push(tg); regUse(tg, 'homemeal', b); const pl = new THREE.Group(); pl.add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 12), new THREE.MeshLambertMaterial({ color: 0xffffff }))); const fd = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), new THREE.MeshLambertMaterial({ color: 0xc8742a })); fd.position.y = 0.1; fd.scale.y = 0.6; pl.add(fd); pl.position.set(0.6, 0.78, -0.2); pl.visible = !!FAM.plate; tg.add(pl); b.int.plateM = pl; homeDecor(b); }
   if (kind === 'prison') { if (b.purpose === 'mall') b.int.pkeys = buildMallInterior(b, groups); else if (b.purpose === 'university') b.int.pkeys = buildUniInterior(b, groups); else if (b.purpose === 'nasa') { const r = buildNasaInterior(b, groups); b.int.pkeys = r.keys; b.int.ndoors = r.doors; } else b.int.pkeys = buildPrisonInterior(b, groups); }
   if (b.floors >= 2 && b.shaft) b.int.elev = mkElevator(b, groups);
   if (typeof glbSyncBldInt === 'function') glbSyncBldInt(b);

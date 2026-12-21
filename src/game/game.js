@@ -2228,7 +2228,6 @@ const myHomeB = () => institutions.find(b => b.purpose === 'myhome') || null;
 function hungerHud() { const bar = $('hg'), num = $('hgnum'); if (!bar || !bar.firstElementChild) return; const i = bar.firstElementChild; i.style.width = Math.round(HUN.v) + '%'; i.style.background = HUN.v < 25 ? '#ef4444' : HUN.v < 50 ? '#f59e0b' : ''; if (num) num.textContent = Math.round(HUN.v) + '%'; }
 function eatFood(n, hp, label) { HUN.v = Math.min(100, HUN.v + n); if (hp) { P.hp = Math.min(maxHp(), P.hp + hp); hud(); } HUN.warn = 0; sfx('click'); msg(label + ' · +' + n + ' hunger' + (hp ? ', +' + hp + ' HP' : ''), 2400); hungerHud(); }
 function eatSnack() { if (HUN.v >= 98) { msg('You are not hungry', 1400); return false; } if (BAG.snack > 0) { BAG.snack--; bagHud(); eatFood(25, 0, '🥪 You ate a snack'); return true; } msg('No snack in your bag. Buy one at a 🧺 Supermarket', 2400); return false; }
-function homeFridge() { if (BAG.groceries > 0 && HUN.v < 98) { BAG.groceries--; bagHud(); eatFood(60, 8, '🍳 You cooked a meal from the fridge'); } else if (BAG.groceries <= 0) msg('🧊 The fridge is empty. Buy 🧺 Groceries at a supermarket', 3000); else msg('You are not hungry right now', 1600); }
 function goHome() { const b = myHomeB(); if (!b) { msg('No home found', 1500); return; } setWaypoint(b.x, b.z, 'My Home', 'myhome'); msg('📍 GPS is set to your home 🏠 (follow the pink line)', 3000); }
 function foodItems(b) {
   const eat = (name, desc, cost, hunger, hp) => ({ name, desc: desc + ' · +' + hunger + ' hunger' + (hp ? ', +' + hp + ' HP' : ''), cost: () => cost, can: () => HUN.v < 98, no: 'FULL', buy: () => { eatFood(hunger, hp, name); } });
@@ -2962,7 +2961,7 @@ function updateDoors(dt) {
 
 // ---------- interactive fixtures (E to use) ----------
 const useables = [], USEF = new Set(['lamp', 'sink', 'toilet', 'fridge', 'stove', 'bed']);
-const USEN = { foodbuy: 'buy food', nasadesk: 'ask reception', lamp: 'switch lamp', sink: 'turn tap', toilet: 'flush', fridge: 'open fridge', stove: 'use stove', bed: 'sleep' };
+const USEN = { foodbuy: 'buy food', homemeal: 'eat the meal', nasadesk: 'ask reception', lamp: 'switch lamp', sink: 'turn tap', toilet: 'flush', fridge: 'open fridge', stove: 'use stove', bed: 'sleep' };
 function regUse(grp, f, owner) { const u = { grp, f, owner, st: 0, t: 0, snd: 0 }; useables.push(u); return u; }
 function unregOwner(o) { for (let i = useables.length - 1; i >= 0; i--) if (useables[i].owner === o) useables.splice(i, 1); }
 function nearestUse() { let b = null, bd = 2.8; for (const u of useables) { const d = Math.hypot(u.grp.position.x - P.pos.x, u.grp.position.z - P.pos.z); if (d < bd && Math.abs(u.grp.position.y - P.pos.y) < 2.5) { bd = d; b = u; } } return b; }
@@ -2983,6 +2982,7 @@ function useIt(u) {
   else if (f.startsWith('bk')) bkUse(f, u.owner);
   else if (f.startsWith('pl')) planetUse(f, u.owner);
   else if (f === 'foodbuy') openFood(u.owner);
+  else if (f === 'homemeal') homeMeal();
   else if (f === 'bed') { dayT = 0.27; if (u.owner && u.owner.purpose === 'myhome') { P.hp = maxHp(); hud(); msg('😴 You slept in your own bed. Fully rested!', 2600); } else msg('You slept. Good morning!', 2200); sfx('click'); }
 }
 function tryUse() { const u = nearestUse(); if (!u) return false; useIt(u); return true; }
@@ -3009,7 +3009,7 @@ function mkCityDoor(b) {
 function spawnInterior(b) {
   let sd = (b.id * 7919 + 13) % 2147483647 || 1; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const kind = b.purpose ? ({ school: 'school', university: 'prison', company: 'office', nasa: 'prison', mall: 'prison', myhome: 'myhome', market: 'store', diner: 'cafe', police: 'office', bank: 'office', prison: 'prison' })[b.purpose] : ['home', 'office', 'store', 'cafe'][Math.floor(r() * 4)], groups = [], PI = Math.PI, crowd = [];
-  const put = (type, x, z, rot) => { if (b.vault && x > b.vault.x0 && x < b.vault.x1 && z > b.vault.z0 && z < b.vault.z1) return; if (b.shaft && x > b.shaft.x0 - 1 && x < b.shaft.x1 + 1 && z > b.shaft.z0 - 1 && z < b.shaft.z1 + 1) return; const g = new THREE.Group(); mkFurn(type, g); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); groups.push(g); if (USEF.has(type)) regUse(g, type, b); };
+  const put = (type, x, z, rot) => { if (b.purpose === 'myhome') (b.spots = b.spots || {})[type] = { x, z, rot }; if (b.vault && x > b.vault.x0 && x < b.vault.x1 && z > b.vault.z0 && z < b.vault.z1) return; if (b.shaft && x > b.shaft.x0 - 1 && x < b.shaft.x1 + 1 && z > b.shaft.z0 - 1 && z < b.shaft.z1 + 1) return; const g = new THREE.Group(); mkFurn(type, g); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); groups.push(g); if (USEF.has(type)) regUse(g, type, b); };
   const slots = [];
   for (const sr of [0, PI / 2, PI, -PI / 2]) {
     const sx = Math.round(Math.sin(sr)), sz = Math.round(Math.cos(sr)), tx = Math.round(Math.cos(sr)), tz = -Math.round(Math.sin(sr));
@@ -3032,6 +3032,7 @@ function spawnInterior(b) {
   if (b.purpose === 'myhome') { const sl = slots[WALL.length] || slots[slots.length - 1]; if (sl) { const sr = sl.rot - PI, sx = Math.sin(sr), sz = Math.cos(sr); put('tv', sl.x, sl.z, sl.rot); put('sofa', b.x + sx * 2.5, b.z + sz * 2.5, sr); put('ctable', b.x + sx * 3.5, b.z + sz * 3.5, sr); } }
   if (b.purpose === 'market' || b.purpose === 'diner') { const fg = new THREE.Group(); fg.position.set(b.x, 0, b.z); scene.add(fg); groups.push(fg); const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.45), new THREE.MeshBasicMaterial({ map: signTex(b.purpose === 'market' ? 'BUY FOOD' : 'ORDER FOOD', 'press E', b.purpose === 'market' ? '#c0392b' : '#e67e22', '#ffffff') })); sg.position.y = 1.9; sg.rotation.y = b.ry; fg.add(sg); regUse(fg, 'foodbuy', b); }
   b.int = { groups, crowd, door: mkCityDoor(b), slots: slots.slice() };
+  if (b.purpose === 'myhome') { const tg = new THREE.Group(); tg.position.set(b.x, 0, b.z); scene.add(tg); groups.push(tg); regUse(tg, 'homemeal', b); const pl = new THREE.Group(); pl.add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 12), new THREE.MeshLambertMaterial({ color: 0xffffff }))); const fd = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), new THREE.MeshLambertMaterial({ color: 0xc8742a })); fd.position.y = 0.1; fd.scale.y = 0.6; pl.add(fd); pl.position.set(0.6, 0.78, -0.2); pl.visible = !!FAM.plate; tg.add(pl); b.int.plateM = pl; homeDecor(b); }
   if (kind === 'prison') { if (b.purpose === 'mall') b.int.pkeys = buildMallInterior(b, groups); else if (b.purpose === 'university') b.int.pkeys = buildUniInterior(b, groups); else if (b.purpose === 'nasa') { const r = buildNasaInterior(b, groups); b.int.pkeys = r.keys; b.int.ndoors = r.doors; } else b.int.pkeys = buildPrisonInterior(b, groups); }
   if (b.floors >= 2 && b.shaft) b.int.elev = mkElevator(b, groups);
   if (typeof glbSyncBldInt === 'function') glbSyncBldInt(b);
@@ -3620,6 +3621,7 @@ if (moveToward(c, c.tgt, 4.2, dt) || c.t % 3 < dt) { if (c.inst) c.tgt.copy(inst
     case 'worker': c.lL.rotation.x = 0; c.lR.rotation.x = 0; c.aL.rotation.x = 0; c.aR.rotation.x = -1.1 + Math.sin(c.t * 12) * 0.6; if (Math.sin(c.t * 12) > 0.98 && dp < 25) sfxAt(c.pos, 'chop'); break;
     case 'vendor': animStand(c); c.aR.rotation.x = c.t % 6 < 1 ? -2.2 + Math.sin(c.t * 10) * 0.3 : 0; break;
     case 'busker': animStand(c); c.aR.rotation.x = -0.6 + Math.sin(c.t * 8) * 0.25; c.aL.rotation.x = -0.9; if (dp < 22 && (c.noteT = (c.noteT || 0) - dt) <= 0) { c.noteT = 0.4 + Math.random() * 0.3; sfx('note', Math.max(0, 1 - dp / 22)); } break;
+    case 'homewife': if (typeof homeWifeStep === 'function') homeWifeStep(c, dt); break;
     case 'sitter': c.lL.rotation.x = -1.5; c.lR.rotation.x = -1.5; c.aL.rotation.x = -0.5; c.aR.rotation.x = -0.5; break;
     case 'chatter': animStand(c); c.aR.rotation.x = -0.7 + Math.sin(c.t * 3 + c.ph) * 0.5; c.aL.rotation.x = c.lead ? -0.3 : 0; break;
   }
@@ -4907,7 +4909,7 @@ function cyAirTick() { const d = Math.hypot(P.pos.x - AIR.x, P.pos.z - AIR.z); a
 const FAM = { age: 18, days: 0, aff: {}, spouse: null, home: null, kids: [], gift: {}, preg: null, pp: [], lastDT: dayT, mem: [], hudT: 0 };
 try { const s = JSON.parse(localStorage.getItem('mw_fam') || 'null'); if (s) Object.assign(FAM, s); } catch (e) {}
 FAM.mem = []; FAM.lastDT = dayT;
-const famSave = () => { try { localStorage.setItem('mw_fam', JSON.stringify({ age: FAM.age, days: FAM.days, aff: FAM.aff, spouse: FAM.spouse, home: FAM.home, kids: FAM.kids, gift: FAM.gift, preg: FAM.preg, pp: FAM.pp })); } catch (e) {} };
+const famSave = () => { try { localStorage.setItem('mw_fam', JSON.stringify({ age: FAM.age, days: FAM.days, aff: FAM.aff, spouse: FAM.spouse, home: FAM.home, kids: FAM.kids, gift: FAM.gift, preg: FAM.preg, pp: FAM.pp, liveIn: FAM.liveIn, liveName: FAM.liveName, homeLvl: FAM.homeLvl, pantry: FAM.pantry, clean: FAM.clean, decorDay: FAM.decorDay, mvCd: FAM.mvCd })); } catch (e) {} };
 const famCash = n => { money += n; hud(); };
 const famEl = document.createElement('div'); famEl.className = 'fam-chip'; document.body.appendChild(famEl);
 const famFade = document.createElement('div'); famFade.style.cssText = 'position:fixed;inset:0;background:#000;color:#fff;display:none;align-items:center;justify-content:center;font:bold 28px sans-serif;z-index:60;pointer-events:none;text-align:center;opacity:0;transition:opacity .8s'; document.body.appendChild(famFade);
@@ -4917,6 +4919,7 @@ if (FAM.spouse) { const r = residents.find(x => x.id === FAM.spouse.id); if (r) 
 const famR = () => FAM.spouse && residents.find(x => x.id === FAM.spouse.id);
 const hearts = a => '❤'.repeat(Math.round(a / 20)) + '🖤'.repeat(5 - Math.round(a / 20));
 function famAct(r, k) {
+  if (k === 'movein' || k === 'moveout') return homeAsk(r, k);
   const say = (t, ms = 900) => setTimeout(() => phoneNotify(r, t), ms), a = FAM.aff[r.id] || 0, c = contactOf(r), log = t => { if (c) c.log.push(t); };
   if (FAM.spouse && FAM.spouse.id !== r.id) { log('You: ...'); return say('I know you are married. Please do not text me like that.'); }
   const add = n => { FAM.aff[r.id] = Math.min(100, a + n); famSave(); };
@@ -4933,19 +4936,19 @@ function famAct(r, k) {
   if (k === 'home') { const b = nearestBld(P.pos); if (!b) return; FAM.home = { x: b.x, z: b.z }; famSave(); say('Our new home! I will be waiting there. 🏠'); msg('🏠 Family home set to the nearest house', 3000); }
 }
 function marry(r) {
-  FAM.spouse = { id: r.id, name: r.name, role: r.role, label: r.label }; FAM.aff[r.id] = 100; r.fam = 1; unmatRes(r); r.vis = null; r.dateOn = 0; money += 300; hud();
+  FAM.spouse = { id: r.id, name: r.name, role: r.role, label: r.label }; FAM.aff[r.id] = 100; FAM.liveIn = r.id; FAM.liveName = r.name; r.fam = 1; unmatRes(r); r.vis = null; r.dateOn = 0; money += 300; hud();
   if (!FAM.home) { const b = myHomeB() || nearestBld(P.pos); if (b) FAM.home = { x: b.x, z: b.z }; } famSave();
-  famBanner('💒 ' + r.name + ' said YES!\nYou are married. +$300 in wedding gifts', 3600); msg('💍 Married to ' + r.name + '! Stand near a house and press 🏠 in the phone to change your family home', 6000);
+  famBanner('💒 ' + r.name + ' said YES!\nYou are married. +$300 in wedding gifts', 3600); msg('💍 Married to ' + r.name + '! Your home is the house marked 🏠 on the map', 6000);
 }
 function famPhone(r, e) {
   const a = FAM.aff[r.id] || 0, add = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.style.background = '#c2185b'; b.onclick = () => { famAct(r, f); renderPhone(); }; e.appendChild(b); };
   const d = document.createElement('div'); d.style.cssText = 'margin-top:6px;font-size:13px'; d.textContent = FAM.spouse && FAM.spouse.id === r.id ? '💍 Your spouse ' + hearts(100) : 'Affection ' + hearts(a) + ' ' + a + '%'; e.appendChild(d);
-  if (FAM.spouse && FAM.spouse.id === r.id) { add('🏠 Our home = nearest house', 'home'); add('💬 Sweet talk', 'chat'); add('🎁 Gift $50', 'gift'); add(FAM.preg ? '🤰 Pregnant: month ' + famMonth() + '/9' : '🌙 Spend the night together', 'night'); }
-  else if (!FAM.spouse) { const pg = FAM.pp.find(x => x.id === r.id); add('☕ Chat', 'chat'); add('🎁 Gift $50', 'gift'); add('🌹 Date $100', 'date'); add('💍 Propose $500', 'propose'); if (a >= 80 || pg) add(pg ? '🤰 Expecting: month ' + Math.min(9, Math.floor(pg.t / 1.5 * 9) + 1) + '/9' : '💕 Spend time together', 'together'); }
+  if (FAM.spouse && FAM.spouse.id === r.id) { add(FAM.liveIn === r.id ? '📦 Ask her to move out' : '🏠 Ask her to move in', FAM.liveIn === r.id ? 'moveout' : 'movein'); add('💬 Sweet talk', 'chat'); add('🎁 Gift $50', 'gift'); add(FAM.preg ? '🤰 Pregnant: month ' + famMonth() + '/9' : '🌙 Spend the night together', 'night'); }
+  else if (!FAM.spouse) { const pg = FAM.pp.find(x => x.id === r.id); add('☕ Chat', 'chat'); add('🎁 Gift $50', 'gift'); if (a >= 50 || FAM.liveIn === r.id) add(FAM.liveIn === r.id ? '📦 Ask her to move out' : '🏠 Ask her to move in', FAM.liveIn === r.id ? 'moveout' : 'movein'); add('🌹 Date $100', 'date'); add('💍 Propose $500', 'propose'); if (a >= 80 || pg) add(pg ? '🤰 Expecting: month ' + Math.min(9, Math.floor(pg.t / 1.5 * 9) + 1) + '/9' : '💕 Spend time together', 'together'); }
 }
 function famSection(e) {
   if (!FAM.spouse && !FAM.kids.length) return; const d = document.createElement('div'); d.style.cssText = 'margin-top:10px;padding-top:6px;border-top:1px solid #fff4;font-size:13px';
-  d.innerHTML = '<b>👨‍👩‍👧 Family</b><br>You: age ' + FAM.age + (FAM.spouse ? ' · 💍 ' + FAM.spouse.name : '') + (FAM.home ? ' · 🏠 home set' : ' · 🏠 no home yet') + '<br>' + (FAM.kids.length ? FAM.kids.map(k => (k.g === 'b' ? '👦 ' : '👧 ') + k.n + ' (' + k.age + ')' + (k.mom ? ' · mum ' + k.mom : '')).join(', ') : 'No kids yet'); e.appendChild(d);
+  d.innerHTML = '<b>👨‍👩‍👧 Family</b><br>You: age ' + FAM.age + (FAM.spouse ? ' · 💍 ' + FAM.spouse.name : '') + (FAM.home ? ' · 🏠 home set' : ' · 🏠 no home yet') + (FAM.liveIn != null ? '<br>🏠 ' + liveName() + ' lives with you · cleanliness ' + Math.round(FAM.clean) + '% · fridge ' + FAM.pantry + ' meals · decor ' + FAM.homeLvl + '/' + DECOR.length : '') + '<br>' + (FAM.kids.length ? FAM.kids.map(k => (k.g === 'b' ? '👦 ' : '👧 ') + k.n + ' (' + k.age + ')' + (k.mom ? ' · mum ' + k.mom : '')).join(', ') : 'No kids yet'); e.appendChild(d);
 }
 function newDay() {
   FAM.days++; let t = '';
@@ -4987,12 +4990,98 @@ function famTick(dt) {
 }
 function famTalk(c) {
   const f = c.fam; if (!f) return false;
+  if (f.key === 'wife' && c.act === 'sleep') { citizenSay(c, '😴 Zzz…'); return true; }
   if (f.kid) { const k = f.kid; if (k.pm !== FAM.days && money >= 20) { k.pm = FAM.days; money -= 20; hud(); citizenSay(c, 'Thanks for the pocket money!'); msg('💵 ' + k.n + ' got $20 pocket money', 2000); } else citizenSay(c, pick([k.age < 5 ? 'Goo goo!' : 'Hi!', 'Play with me!', 'I love you!', 'Look what I drew!'])); return true; }
   if (FAM.spouse && FAM.days !== (FAM.hug || -1)) { FAM.hug = FAM.days; P.hp = Math.min(maxHp(), P.hp + 30); citizenSay(c, pick(['Welcome back, love. 💕', 'Come here, a hug will help.', 'Dinner is ready!'])); msg('🤗 Hug: +30 HP', 2000); } else citizenSay(c, FAM.preg ? pick(['The baby kicked today!', 'Month ' + famMonth() + ' already. I am so excited!', 'Can you get me something sweet?']) : pick(['I love you.', 'Be careful out there.', 'Our kids are doing great.']));
   return true;
 }
 
 function famDebugTime(v) { dayT = v; }
+
+// ---------- LIVING TOGETHER: move in / move out (she can refuse), she furnishes the house, cooks at meal times, cleans ----------
+const HLIFE = { cookT: 8, actT: 0, acc: 0 };
+const DECOR = [['a pot of flowers', 'plant'], ['a big plant by the sofa', 'plant'], ['a bookshelf', 'shelf'], ['a floor lamp', 'lamp'], ['a cosy rug', 'rug'], ['another plant', 'plant'], ['more shelves', 'shelf'], ['a table lamp', 'lamp']];
+const mealSlot = () => { const h = dayT * 24; return h >= 7 && h < 9 ? 'b' : h >= 12 && h < 14 ? 'l' : h >= 18 && h < 20 ? 'd' : null; };
+const liveR = () => FAM.liveIn != null ? residents.find(x => x.id === FAM.liveIn) : null;
+const liveName = () => { const r = liveR(); return r ? r.name : (FAM.liveName || 'She'); };
+for (const [k, v] of [['liveIn', null], ['liveName', ''], ['homeLvl', 0], ['pantry', 0], ['clean', 100], ['plate', 0], ['mealDone', ''], ['decorDay', 0], ['mvCd', {}]]) if (FAM[k] === undefined) FAM[k] = v;
+
+function homeAsk(r, k) {
+  const say = (t, ms = 900) => setTimeout(() => phoneNotify(r, t), ms), a = FAM.aff[r.id] || 0, c = contactOf(r), log = t => { if (c) c.log.push(t); }, toxic = r.id % 5 === 0, married = !!(FAM.spouse && FAM.spouse.id === r.id);
+  if (FAM.spouse && !married) { log('You: ...'); return say('You are married. Please do not ask me that.'); }
+  if (k === 'movein') {
+    log('You: 🏠 Would you like to move in with me?');
+    if (FAM.liveIn === r.id) return say('I already live with you, silly. 💕');
+    if (FAM.liveIn != null) return msg('🏠 Someone already lives in your home', 2400);
+    if (FAM.mvCd[r.id] === FAM.days) return say(toxic ? 'I said NO. Stop asking me today.' : 'Not today, ask me again tomorrow.');
+    const p = married ? 1 : a >= 80 ? 0.85 : a >= 65 ? 0.55 : a >= 50 ? 0.25 : 0;
+    if (Math.random() < p) { FAM.liveIn = r.id; FAM.liveName = r.name; FAM.aff[r.id] = Math.min(100, a + 5); FAM.clean = Math.max(FAM.clean, 70); if (!FAM.home) { const b = myHomeB(); if (b) FAM.home = { x: b.x, z: b.z }; } famSave(); say(toxic ? 'Fine. I will move in, but you do things MY way. 😒' : pick(['Yes!! I would love to! I will make it a real home. 🏠💕', 'Of course I will! Let me pack my things. 😍'])); msg('🏠 ' + r.name + ' is moving into your home!', 4000); return true; }
+    FAM.mvCd[r.id] = FAM.days; famSave();
+    return say(a < 50 ? (toxic ? 'Move in with YOU? Ha. Earn it first.' : 'We barely know each other yet. Let us spend more time together.') : toxic ? 'Not until you buy me something nice. Do not make me ask twice.' : pick(['I love you, but I am not ready to share a home yet.', 'My family would freak out. Maybe later?', 'Let us date a little longer first. 💭']));
+  }
+  if (k === 'moveout') {
+    log('You: 📦 I think you should move out.');
+    if (FAM.liveIn !== r.id) return say('But I do not even live with you.');
+    if (married && a >= 35) { FAM.aff[r.id] = Math.max(0, a - 5); famSave(); return say(toxic ? 'WE ARE MARRIED. I am not going ANYWHERE. Try again and see what happens. 😡' : 'We are married. I am not going anywhere. Let us talk about it instead.'); }
+    FAM.liveIn = null; FAM.homeLvl = 0; FAM.pantry = Math.max(0, FAM.pantry); FAM.plate = 0; FAM.aff[r.id] = Math.max(0, a - (toxic ? 35 : a >= 70 ? 20 : 8)); famSave();
+    say(toxic ? 'WOW. After everything?! I am taking my things. You will regret this. 😡' : a >= 70 ? 'You are kicking me out?? I thought we had something... 😢' : 'Okay. I understand. I will pack my things.'); msg('📦 ' + r.name + ' moved out and took her furniture', 4000); return true;
+  }
+}
+function homeDecorAdd(b, k) { // place decor item k (0-based) inside the spawned house
+  if (!b.int || !b.int.slots) return; const sl = b.int.slots[10 + k], d = DECOR[k]; if (!sl || !d) return; const g = new THREE.Group(); mkFurn(d[1], g); g.position.set(sl.x, 0, sl.z); g.rotation.y = sl.rot; scene.add(g); b.int.groups.push(g);
+}
+function homeDecor(b) { if (FAM.liveIn == null) return; for (let k = 0; k < FAM.homeLvl; k++) homeDecorAdd(b, k); }
+function homeMeal() {
+  const b = myHomeB();
+  if (FAM.plate) { FAM.plate = 0; eatFood(70, 10, '🍲 You ate the meal ' + liveName() + ' cooked'); if (FAM.liveIn != null) { FAM.aff[FAM.liveIn] = Math.min(100, (FAM.aff[FAM.liveIn] || 0) + 2); famSave(); } if (b && b.int && b.int.wife) citizenSay(b.int.wife, pick(['Enjoy, love! 💕', 'I hope you like it!', 'Eat up, you work so hard.'])); }
+  else if (FAM.liveIn != null) msg('🍽 No meal yet. ' + liveName() + ' cooks at 7:00, 12:00 and 18:00 when the fridge has food (stock it with groceries)', 4200);
+  else msg('🍽 Nobody cooks here yet. Open the fridge to cook from your groceries', 3000);
+}
+function homeFridge() {
+  if (FAM.liveIn != null) { if (BAG.groceries > 0) { FAM.pantry += BAG.groceries; msg('🧊 You stocked the fridge with ' + BAG.groceries + ' meals (fridge: ' + FAM.pantry + ')', 3000); BAG.groceries = 0; bagHud(); famSave(); } else msg('🧊 Fridge: ' + FAM.pantry + ' meal' + (FAM.pantry === 1 ? '' : 's') + ' left. Buy 🧺 Groceries and put them in', 3200); return; }
+  if (BAG.groceries > 0 && HUN.v < 98) { BAG.groceries--; bagHud(); eatFood(60, 8, '🍳 You cooked a meal from the fridge'); } else if (BAG.groceries <= 0) msg('🧊 The fridge is empty. Buy 🧺 Groceries at a supermarket', 3000); else msg('You are not hungry right now', 1600);
+}
+// ----- the wife inside the house -----
+function homeWifeMake(b) {
+  const sp = b.spots || {}, at = sp.sofa || { x: b.x, z: b.z, rot: 0 };
+  const c = mkCitizen('homewife', at.x, at.z, 0, { role: 'worker', label: FAM.spouse && FAM.spouse.id === FAM.liveIn ? 'Wife' : 'Partner', name: liveName(), isStatic: true, home: new V3(at.x, 0, at.z), tgt: new V3(at.x, 0, at.z) });
+  c.fam = { key: 'wife' }; c.stand = true; c.act = 'idle'; c.actT = 0; c.lieA = 0; b.int.crowd.push(c); b.int.wife = c; return c;
+}
+function homeWifeStep(c, dt) {
+  const b = myHomeB(); if (!b || !b.int) return; const sp = b.spots || {}, h = dayT * 24, slot = mealSlot();
+  c.actT -= dt; if (c.actT <= 0) { c.actT = 3;
+    let a; if (h >= 23 || h < 6) a = 'sleep'; else if (FAM.plate) a = 'serve'; else if (slot && FAM.pantry > 0 && FAM.mealDone !== FAM.days + slot) a = 'cook'; else if (FAM.clean < 85) a = 'clean'; else a = (c.act === 'tv' || c.act === 'idle') && Math.random() < 0.6 ? c.act : pick(['tv', 'idle', 'idle']);
+    if (a === 'cook' && c.act !== 'cook') c.cookP = 0; if (a === 'clean' && c.act !== 'clean') { const cx = b.w / 2 - 2.6, cz = b.d / 2 - 2.6; c.wp = [[-cx, -cz], [cx, -cz], [cx, cz], [-cx, cz]].map(([x, z]) => new V3(b.x + x, 0, b.z + z)); c.wi = 0; } c.act = a; if (a === 'cook' || a === 'serve') c.noteT = 0;
+    if (!slot) c.hungryNote = 0; else if (slot && FAM.pantry <= 0 && FAM.mealDone !== FAM.days + slot && !c.hungryNote) { c.hungryNote = 1; const r = liveR(); if (r && contactOf(r)) phoneNotify(r, 'There is no food in the fridge! Can you buy groceries? 🛒'); } }
+  const front = (s, d) => s ? new V3(s.x + Math.sin(s.rot) * d, 0, s.z + Math.cos(s.rot) * d) : new V3(b.x, 0, b.z), bedP = sp.bed ? new V3(sp.bed.x + Math.sin(sp.bed.rot) * 0.1, 0, sp.bed.z + Math.cos(sp.bed.rot) * 0.1) : new V3(b.x, 0, b.z);
+  let moving = false, lie = 0, sit = false;
+  const go = (tg, yawTo) => { if (!moveToward(c, tg, 1.9, dt)) { moving = true; c.yaw = Math.atan2(tg.x - c.pos.x, tg.z - c.pos.z); return false; } if (yawTo !== undefined) c.yaw = yawTo; return true; };
+  if (c.act === 'sleep') { if (go(bedP, sp.bed ? sp.bed.rot + Math.PI / 2 : 0)) lie = 1; }
+  else if (c.act === 'cook') { const st = front(sp.stove, 0.95); if (go(st, sp.stove ? sp.stove.rot + Math.PI : 0)) { c.cookP = (c.cookP || 0) + dt; c.aR.rotation.x = -1.1 + Math.sin(c.t * 9) * 0.35; c.aL.rotation.x = -0.9; if (c.cookP >= HLIFE.cookT) { FAM.pantry--; FAM.plate = 1; FAM.mealDone = FAM.days + slot; famSave(); const r = liveR(); if (r && contactOf(r)) phoneNotify(r, pick(['The meal is ready! Come eat 🍲', 'Dinner is on the table, love! 🍽', 'Come and eat before it gets cold!'])); if (dist2(c.pos, P.pos) < 400) msg('🍲 ' + liveName() + ' made a meal. Eat it at the dining table (E)', 4000); c.act = 'serve'; c.actT = 2; } } }
+  else if (c.act === 'serve') { if (go(new V3(b.x + 1.1, 0, b.z - 1.0), Math.PI)) { c.aR.rotation.x = 0; c.aL.rotation.x = 0; } }
+  else if (c.act === 'clean') { const w = c.wp && c.wp[c.wi % 4]; if (w && go(w)) { c.wi++; } c.aR.rotation.x = -0.9 + Math.sin(c.t * 7) * 0.5; c.aL.rotation.x = -0.7; }
+  else if (c.act === 'tv') { const sf = sp.sofa ? new V3(sp.sofa.x - Math.sin(sp.sofa.rot) * 0.0, 0, sp.sofa.z) : new V3(b.x, 0, b.z); if (go(sf, sp.sofa ? sp.sofa.rot : 0)) sit = true; }
+  else { if (go(front(sp.fridge, 1.6), sp.fridge ? sp.fridge.rot + Math.PI : 0)) { /* standing */ } }
+  c.lieA += (lie - (c.lieA || 0)) * Math.min(1, dt * 3); c.sit = sit; c.stand = !moving;
+  if (moving) animWalk(c, 3.4, dt, 0.7); else if (c.act !== 'cook' && c.act !== 'clean') animStand(c);
+  if (sit) { c.lL.rotation.x = -1.5; c.lR.rotation.x = -1.5; c.aL.rotation.x = -0.5; c.aR.rotation.x = -0.5; }
+  if (c.act === 'clean' && c.wp) FAM.clean = Math.min(100, FAM.clean + dt * 6);
+}
+function homeLifeTick(dt) {
+  const b = myHomeB(); if (!b) return;
+  if (FAM.liveIn != null) {
+    FAM.clean = Math.max(0, FAM.clean - dt * (100 / 400));
+    if (!(b.int && b.int.wife)) { // off-screen housekeeping: she cooks and cleans anyway
+      HLIFE.acc += dt; if (HLIFE.acc > 2) { HLIFE.acc = 0; const slot = mealSlot(); FAM.clean = Math.min(100, FAM.clean + 2.5); if (slot && FAM.pantry > 0 && !FAM.plate && FAM.mealDone !== FAM.days + slot) { FAM.pantry--; FAM.plate = 1; FAM.mealDone = FAM.days + slot; const r = liveR(); if (r && contactOf(r)) phoneNotify(r, 'The meal is ready! Come home and eat 🍲'); } }
+    }
+    if (FAM.decorDay !== FAM.days) { FAM.decorDay = FAM.days; if (FAM.homeLvl < DECOR.length) { FAM.homeLvl++; const d = DECOR[FAM.homeLvl - 1]; famSave(); homeDecorAdd(b, FAM.homeLvl - 1); const r = liveR(); if (r && contactOf(r)) phoneNotify(r, 'I bought ' + d[0] + ' for our home! 🛋️'); msg('🛋️ ' + liveName() + ' bought ' + d[0] + ' for the house', 3500); } }
+  }
+  if (b.int) {
+    if (FAM.liveIn != null && !b.int.wife) homeWifeMake(b);
+    else if (FAM.liveIn == null && b.int.wife) { removeCitizen(b.int.wife); b.int.wife = null; }
+    if (b.int.plateM) b.int.plateM.visible = !!FAM.plate;
+  }
+}
 
 // ---------- Player bank heists: every bank has a vault at the back. Buy/use a thermal drill (25 s, alarm + 3 stars), grab cash stacks and gold, dodge armed guards and dye packs, escape the police ----------
 const BK = { v: new Map(), drill: null, hasDrill: false, hud: null, t: 0 };
@@ -6841,7 +6930,7 @@ ren.setAnimationLoop(now => {
   { const pre = isTouch ? 'Tap DOOR: ' : 'Press E: '; let ht = ''; let carNear = null; if (!inCar) for (const c of cars) if (!c.dead && dist2(c.pos, P.pos) < 5) { carNear = c; break; } if (!inCar && !shopOpen) { if (shopNear()) ht = pre + 'open shop'; else { const u = nearestUse(), sv = u ? null : carServiceTarget(); if (u) ht = pre + USEN[u.f]; else if (sv) ht = pre + carServiceText(sv); else if (carNear) ht = pre + (carNear.bike ? 'get on bike' : 'open door'); else { const cz = nearestCitizen(); if (cz) ht = pre + 'talk to ' + cz.name + ' (' + (cz.label || cz.job) + ')'; } } } if (isTouch) { const cb = $('car'), want = !shopOpen && (inCar || !!ht); const lbl = inCar ? (inCar.bike ? 'OFF' : 'EXIT') : (carNear && !shopNear() && !nearestUse() ? 'DOOR' : 'USE'); if (cb._w !== want) { cb._w = want; cb.style.display = want ? 'flex' : 'none'; } if (cb._l !== lbl) { cb._l = lbl; cb.textContent = lbl; } } if (ht !== hintTxt) { hintTxt = ht; $('hint').textContent = ht; $('hint').style.display = ht ? 'block' : 'none'; } }
   miniT -= dt; if (miniT <= 0) { miniT = 0.066; if (!PL.on) drawMini(); }
   if (inCar) driveCar(dt); else if (enter) updateEnter(dt); else playerStep(dt);
-  updatePlayerModel(dt); if (typeof spaceTick === 'function') spaceTick(dt); carHeatTick(dt); carLidTick(dt); if (typeof hungerTick === 'function') hungerTick(dt); if (!inCar) engHudHide();
+  updatePlayerModel(dt); if (typeof spaceTick === 'function') spaceTick(dt); carHeatTick(dt); carLidTick(dt); if (typeof hungerTick === 'function') hungerTick(dt); if (typeof homeLifeTick === 'function') homeLifeTick(dt); if (!inCar) engHudHide();
   if (held && mode === 'fight' && !inCar && !A51.fly) shoot();
   for (let i = enemies.length - 1; i >= 0; i--) { if (!enemies[i]) continue; if (enemies[i].dead) enemies.splice(i, 1); else enemyStep(enemies[i], dt); }
   spawnT -= dt; if (!PL.on && spawnT <= 0 && enemies.length < (inSlum(P.pos.x, P.pos.z) ? 18 : 10)) { spawnEnemy(); spawnT = 3; }

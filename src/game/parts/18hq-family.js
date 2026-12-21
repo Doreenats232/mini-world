@@ -2,7 +2,7 @@
 const FAM = { age: 18, days: 0, aff: {}, spouse: null, home: null, kids: [], gift: {}, preg: null, pp: [], lastDT: dayT, mem: [], hudT: 0 };
 try { const s = JSON.parse(localStorage.getItem('mw_fam') || 'null'); if (s) Object.assign(FAM, s); } catch (e) {}
 FAM.mem = []; FAM.lastDT = dayT;
-const famSave = () => { try { localStorage.setItem('mw_fam', JSON.stringify({ age: FAM.age, days: FAM.days, aff: FAM.aff, spouse: FAM.spouse, home: FAM.home, kids: FAM.kids, gift: FAM.gift, preg: FAM.preg, pp: FAM.pp })); } catch (e) {} };
+const famSave = () => { try { localStorage.setItem('mw_fam', JSON.stringify({ age: FAM.age, days: FAM.days, aff: FAM.aff, spouse: FAM.spouse, home: FAM.home, kids: FAM.kids, gift: FAM.gift, preg: FAM.preg, pp: FAM.pp, liveIn: FAM.liveIn, liveName: FAM.liveName, homeLvl: FAM.homeLvl, pantry: FAM.pantry, clean: FAM.clean, decorDay: FAM.decorDay, mvCd: FAM.mvCd })); } catch (e) {} };
 const famCash = n => { money += n; hud(); };
 const famEl = document.createElement('div'); famEl.className = 'fam-chip'; document.body.appendChild(famEl);
 const famFade = document.createElement('div'); famFade.style.cssText = 'position:fixed;inset:0;background:#000;color:#fff;display:none;align-items:center;justify-content:center;font:bold 28px sans-serif;z-index:60;pointer-events:none;text-align:center;opacity:0;transition:opacity .8s'; document.body.appendChild(famFade);
@@ -12,6 +12,7 @@ if (FAM.spouse) { const r = residents.find(x => x.id === FAM.spouse.id); if (r) 
 const famR = () => FAM.spouse && residents.find(x => x.id === FAM.spouse.id);
 const hearts = a => '❤'.repeat(Math.round(a / 20)) + '🖤'.repeat(5 - Math.round(a / 20));
 function famAct(r, k) {
+  if (k === 'movein' || k === 'moveout') return homeAsk(r, k);
   const say = (t, ms = 900) => setTimeout(() => phoneNotify(r, t), ms), a = FAM.aff[r.id] || 0, c = contactOf(r), log = t => { if (c) c.log.push(t); };
   if (FAM.spouse && FAM.spouse.id !== r.id) { log('You: ...'); return say('I know you are married. Please do not text me like that.'); }
   const add = n => { FAM.aff[r.id] = Math.min(100, a + n); famSave(); };
@@ -28,19 +29,19 @@ function famAct(r, k) {
   if (k === 'home') { const b = nearestBld(P.pos); if (!b) return; FAM.home = { x: b.x, z: b.z }; famSave(); say('Our new home! I will be waiting there. 🏠'); msg('🏠 Family home set to the nearest house', 3000); }
 }
 function marry(r) {
-  FAM.spouse = { id: r.id, name: r.name, role: r.role, label: r.label }; FAM.aff[r.id] = 100; r.fam = 1; unmatRes(r); r.vis = null; r.dateOn = 0; money += 300; hud();
+  FAM.spouse = { id: r.id, name: r.name, role: r.role, label: r.label }; FAM.aff[r.id] = 100; FAM.liveIn = r.id; FAM.liveName = r.name; r.fam = 1; unmatRes(r); r.vis = null; r.dateOn = 0; money += 300; hud();
   if (!FAM.home) { const b = myHomeB() || nearestBld(P.pos); if (b) FAM.home = { x: b.x, z: b.z }; } famSave();
-  famBanner('💒 ' + r.name + ' said YES!\nYou are married. +$300 in wedding gifts', 3600); msg('💍 Married to ' + r.name + '! Stand near a house and press 🏠 in the phone to change your family home', 6000);
+  famBanner('💒 ' + r.name + ' said YES!\nYou are married. +$300 in wedding gifts', 3600); msg('💍 Married to ' + r.name + '! Your home is the house marked 🏠 on the map', 6000);
 }
 function famPhone(r, e) {
   const a = FAM.aff[r.id] || 0, add = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.style.background = '#c2185b'; b.onclick = () => { famAct(r, f); renderPhone(); }; e.appendChild(b); };
   const d = document.createElement('div'); d.style.cssText = 'margin-top:6px;font-size:13px'; d.textContent = FAM.spouse && FAM.spouse.id === r.id ? '💍 Your spouse ' + hearts(100) : 'Affection ' + hearts(a) + ' ' + a + '%'; e.appendChild(d);
-  if (FAM.spouse && FAM.spouse.id === r.id) { add('🏠 Our home = nearest house', 'home'); add('💬 Sweet talk', 'chat'); add('🎁 Gift $50', 'gift'); add(FAM.preg ? '🤰 Pregnant: month ' + famMonth() + '/9' : '🌙 Spend the night together', 'night'); }
-  else if (!FAM.spouse) { const pg = FAM.pp.find(x => x.id === r.id); add('☕ Chat', 'chat'); add('🎁 Gift $50', 'gift'); add('🌹 Date $100', 'date'); add('💍 Propose $500', 'propose'); if (a >= 80 || pg) add(pg ? '🤰 Expecting: month ' + Math.min(9, Math.floor(pg.t / 1.5 * 9) + 1) + '/9' : '💕 Spend time together', 'together'); }
+  if (FAM.spouse && FAM.spouse.id === r.id) { add(FAM.liveIn === r.id ? '📦 Ask her to move out' : '🏠 Ask her to move in', FAM.liveIn === r.id ? 'moveout' : 'movein'); add('💬 Sweet talk', 'chat'); add('🎁 Gift $50', 'gift'); add(FAM.preg ? '🤰 Pregnant: month ' + famMonth() + '/9' : '🌙 Spend the night together', 'night'); }
+  else if (!FAM.spouse) { const pg = FAM.pp.find(x => x.id === r.id); add('☕ Chat', 'chat'); add('🎁 Gift $50', 'gift'); if (a >= 50 || FAM.liveIn === r.id) add(FAM.liveIn === r.id ? '📦 Ask her to move out' : '🏠 Ask her to move in', FAM.liveIn === r.id ? 'moveout' : 'movein'); add('🌹 Date $100', 'date'); add('💍 Propose $500', 'propose'); if (a >= 80 || pg) add(pg ? '🤰 Expecting: month ' + Math.min(9, Math.floor(pg.t / 1.5 * 9) + 1) + '/9' : '💕 Spend time together', 'together'); }
 }
 function famSection(e) {
   if (!FAM.spouse && !FAM.kids.length) return; const d = document.createElement('div'); d.style.cssText = 'margin-top:10px;padding-top:6px;border-top:1px solid #fff4;font-size:13px';
-  d.innerHTML = '<b>👨‍👩‍👧 Family</b><br>You: age ' + FAM.age + (FAM.spouse ? ' · 💍 ' + FAM.spouse.name : '') + (FAM.home ? ' · 🏠 home set' : ' · 🏠 no home yet') + '<br>' + (FAM.kids.length ? FAM.kids.map(k => (k.g === 'b' ? '👦 ' : '👧 ') + k.n + ' (' + k.age + ')' + (k.mom ? ' · mum ' + k.mom : '')).join(', ') : 'No kids yet'); e.appendChild(d);
+  d.innerHTML = '<b>👨‍👩‍👧 Family</b><br>You: age ' + FAM.age + (FAM.spouse ? ' · 💍 ' + FAM.spouse.name : '') + (FAM.home ? ' · 🏠 home set' : ' · 🏠 no home yet') + (FAM.liveIn != null ? '<br>🏠 ' + liveName() + ' lives with you · cleanliness ' + Math.round(FAM.clean) + '% · fridge ' + FAM.pantry + ' meals · decor ' + FAM.homeLvl + '/' + DECOR.length : '') + '<br>' + (FAM.kids.length ? FAM.kids.map(k => (k.g === 'b' ? '👦 ' : '👧 ') + k.n + ' (' + k.age + ')' + (k.mom ? ' · mum ' + k.mom : '')).join(', ') : 'No kids yet'); e.appendChild(d);
 }
 function newDay() {
   FAM.days++; let t = '';
@@ -82,6 +83,7 @@ function famTick(dt) {
 }
 function famTalk(c) {
   const f = c.fam; if (!f) return false;
+  if (f.key === 'wife' && c.act === 'sleep') { citizenSay(c, '😴 Zzz…'); return true; }
   if (f.kid) { const k = f.kid; if (k.pm !== FAM.days && money >= 20) { k.pm = FAM.days; money -= 20; hud(); citizenSay(c, 'Thanks for the pocket money!'); msg('💵 ' + k.n + ' got $20 pocket money', 2000); } else citizenSay(c, pick([k.age < 5 ? 'Goo goo!' : 'Hi!', 'Play with me!', 'I love you!', 'Look what I drew!'])); return true; }
   if (FAM.spouse && FAM.days !== (FAM.hug || -1)) { FAM.hug = FAM.days; P.hp = Math.min(maxHp(), P.hp + 30); citizenSay(c, pick(['Welcome back, love. 💕', 'Come here, a hug will help.', 'Dinner is ready!'])); msg('🤗 Hug: +30 HP', 2000); } else citizenSay(c, FAM.preg ? pick(['The baby kicked today!', 'Month ' + famMonth() + ' already. I am so excited!', 'Can you get me something sweet?']) : pick(['I love you.', 'Be careful out there.', 'Our kids are doing great.']));
   return true;

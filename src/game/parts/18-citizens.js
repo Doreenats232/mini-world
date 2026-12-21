@@ -227,6 +227,7 @@ if (moveToward(c, c.tgt, 4.2, dt) || c.t % 3 < dt) { if (c.inst) c.tgt.copy(inst
     case 'worker': c.lL.rotation.x = 0; c.lR.rotation.x = 0; c.aL.rotation.x = 0; c.aR.rotation.x = -1.1 + Math.sin(c.t * 12) * 0.6; if (Math.sin(c.t * 12) > 0.98 && dp < 25) sfxAt(c.pos, 'chop'); break;
     case 'vendor': animStand(c); c.aR.rotation.x = c.t % 6 < 1 ? -2.2 + Math.sin(c.t * 10) * 0.3 : 0; break;
     case 'busker': animStand(c); c.aR.rotation.x = -0.6 + Math.sin(c.t * 8) * 0.25; c.aL.rotation.x = -0.9; if (dp < 22 && (c.noteT = (c.noteT || 0) - dt) <= 0) { c.noteT = 0.4 + Math.random() * 0.3; sfx('note', Math.max(0, 1 - dp / 22)); } break;
+    case 'homewife': if (typeof homeWifeStep === 'function') homeWifeStep(c, dt); break;
     case 'sitter': c.lL.rotation.x = -1.5; c.lR.rotation.x = -1.5; c.aL.rotation.x = -0.5; c.aR.rotation.x = -0.5; break;
     case 'chatter': animStand(c); c.aR.rotation.x = -0.7 + Math.sin(c.t * 3 + c.ph) * 0.5; c.aL.rotation.x = c.lead ? -0.3 : 0; break;
   }
