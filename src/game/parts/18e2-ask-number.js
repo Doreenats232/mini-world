@@ -8,6 +8,7 @@ function askResident(c) { // anyone on the street can be asked: a passer-by is m
 }
 function askNumber(c) {
   if (!c || c.dead) return;
+  if (c.job === 'kid' || (c.fam && c.fam.kid)) { citizenSay(c, 'I am not allowed to talk about that.'); return; }
   if (c.job === 'guard' || c.job === 'cop') { citizenSay(c, "I'm on duty. I can't give out my number."); return; }
   const r = askResident(c);
   if (!r) { citizenSay(c, 'Sorry, my phone is dead.'); return; }
@@ -28,7 +29,7 @@ function askUiTick() {
     const b = document.createElement('button'); b.style.cssText = 'background:#1d3a2b;color:#fff;border:1px solid #4aa87a;border-radius:10px;padding:7px 12px;font:700 13px system-ui,sans-serif;cursor:pointer'; b.addEventListener('click', e => { e.stopPropagation(); askKey(); });
     el.appendChild(b); document.body.appendChild(el); ASKUI.el = el; ASKUI.b = b;
   }
-  const c = (typeof inCar !== 'undefined' && inCar) || shopOpen || phoneOpen || mapOpen ? null : nearestCitizen(), show = !!(c && !c.fam && c.job !== 'guard' && !(c.res && contactOf(c.res)) && !(c._askRes && contactOf(c._askRes)));
+  const c = (typeof inCar !== 'undefined' && inCar) || shopOpen || phoneOpen || mapOpen ? null : nearestCitizen(), show = !!(c && !c.fam && c.job !== 'kid' && c.job !== 'guard' && !(c.res && contactOf(c.res)) && !(c._askRes && contactOf(c._askRes)));
   ASKUI.el.style.display = show ? 'block' : 'none'; if (show) ASKUI.b.textContent = '📱 Ask ' + String((c.res || c._askRes || c).name || 'them').split(' ')[0] + ' for a number (Y)' + (askAdmin() ? ' · ADMIN: always works' : '');
 }
 setInterval(askUiTick, 150);

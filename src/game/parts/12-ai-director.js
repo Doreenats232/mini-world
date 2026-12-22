@@ -99,7 +99,7 @@ function fallbackChat(m) {
   else if (/who are you|your name/.test(t)) reply = `I'm ${n.name}, the ${n.role}.`;
   else if (/thank/.test(t)) reply = 'Anytime!';
   else if (/help|what can you/.test(t)) reply = 'Try: follow me, guard me, build a house, build a town, get wood/stone/sand, stop.';
-  else reply = REL.key ? 'My head is fuzzy, try again in a moment.' : 'Add your relay key in settings (⚙) so I can think properly. Until then I can follow, guard, gather or build a hut.';
+  else reply = REL.key ? 'My head is fuzzy, try again in a moment.' : 'I can follow, guard, gather or build a hut. Just ask.';
   say(n, reply);
 }
 function playerSay(text, who = 'You') {
@@ -108,6 +108,7 @@ function playerSay(text, who = 'You') {
   if (net.client) { logLine('You: ' + text, 'me'); netSend({ t: 'npcchat', text }); return; }
   const mt = text.match(/^@?(archie|mason|ranger)\b[\s,:]*/i), to = mt ? mt[1].toLowerCase() : 'everyone';
   logLine(who + ': ' + text, 'me');
+  if (!mt) { const c = citizens.find(x => x.res && !x.dead && Math.hypot(x.pos.x - P.pos.x, x.pos.z - P.pos.z) < 6); if (c && brainTry(c.res, text, true)) return; }
   const m = { to, text: mt ? text.slice(mt[0].length) || text : text };
   if (!REL.key || aiFail >= 3) fallbackChat(m); else { pendingMsg = m; const tn = npcs.find(x => x.id === m.to) || nearestNpc(P.pos); tn.bub.textContent = '💭 …'; tn.bubT = 40; const id = ++chatSeq; chatWaiting = id; setTimeout(() => { if (chatWaiting === id) { chatWaiting = 0; if (pendingMsg === m) pendingMsg = null; logLine('⏳ The AI is slow right now, answering with my simple brain.', 'ev'); fallbackChat(m); } }, 40000); }
 }

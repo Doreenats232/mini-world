@@ -31,7 +31,7 @@ function carPhys(c, dt, thr, steer) {
   const pw = (c.type === 'sport' || c.type === 'race') ? 1.3 : (c.type === 'suv' || c.type === 'delivery' || c.type === 'firetruck' || c.type === 'ambulance') ? 0.88 : 1;
   let a = 0;
   // engine: strong from a standstill, fading as the revs climb
-  if (c.gas > 0.01) { const d = c.gasDir || 1, pm = carPowerMul(c), avail = (d > 0 ? 15 * pw * (1 - Math.min(1, vA / (46 * pw))) : 7 * (1 - Math.min(1, vA / 14))) * pm; a += d * c.gas * avail * flat * (0.75 + 0.25 * surf); }
+  if (c.gas > 0.01) { const d = c.gasDir || 1, pm = carPowerMul(c), V = TUNE.top / 3.6, avail = (d > 0 ? Math.max(0, 0.45 + 0.0115 * vA * vA + 11 * (TUNE.pick / 100) * pw * (1 - (vA / V) * (vA / V))) : 7 * (1 - Math.min(1, vA / 14))) * pm; a += d * c.gas * avail * flat * (0.75 + 0.25 * surf); }
   // friction: rolling resistance (much worse on grass), air drag, engine braking when you lift off, brake pedal, handbrake
   a -= sgn * Math.min(vA * eps, (surf === 1 ? 0.45 : 1.7) + 0.0115 * vA * vA + (c.gas < 0.05 ? 0.9 + 0.025 * vA : 0));
   a -= sgn * Math.min(vA * eps, c.brk * 10.5 * surf);
@@ -42,12 +42,12 @@ function carPhys(c, dt, thr, steer) {
   const vlOld = vl; vl *= Math.exp(-grip * dt);
   const latAcc = (vl - vlOld) / Math.max(dt, 1e-3);
   // steering: the wheel angle follows your keys, the lock gets smaller with speed, the car turns like a real one (speed / wheelbase * tan(angle)) and the tyres limit how hard it can turn
-  const lock = 0.58 / (1 + (vA / 13) * (vA / 13)), stT = steer * lock, stR = Math.abs(stT) > Math.abs(c.steerA) ? 3.0 : 4.4;
+  const T = TUNE.turn / 100, lock = 0.58 / (1 + (vA / 13) * (vA / 13)) * (0.4 + 0.6 * T), stT = steer * lock, stR = (Math.abs(stT) > Math.abs(c.steerA) ? 3.0 : 4.4) * T;
   c.steerA += Math.max(-stR * dt, Math.min(stR * dt, stT - c.steerA)); c.steerAUse = true;
   const dir = vf >= 0 ? 1 : -1, hbk = hb && vA > 5 ? 1.5 : 1;
   let rate = dir * vA / dm.wb * Math.tan(c.steerA) * hbk * (1 - 0.15 * (c.flats || 0)) * Math.min(1, vA / 1.5);
-  const cap = 9.8 * surf * hbk / Math.max(5, vA); rate = Math.max(-cap, Math.min(cap, rate));
-  c.yawV += (rate - c.yawV) * Math.min(1, dt * 10);
+  const cap = 9.8 * (0.4 + 0.6 * T) * surf * hbk / Math.max(5, vA); rate = Math.max(-cap, Math.min(cap, rate));
+  c.yawV += (rate - c.yawV) * Math.min(1, dt * (2 + 8 * T));
   c.h += c.yawV * dt + (c.pull || 0) * 0.14 * dt * Math.min(1, vA / 8);
   // rebuild world velocity from the NEW heading so the car keeps sliding in the old direction
   const nfx = Math.sin(c.h), nfz = Math.cos(c.h), nrx = Math.cos(c.h), nrz = -Math.sin(c.h);

@@ -8,6 +8,7 @@ function mkCar(x, z, h, col, owned = false, type, ai = false) {
 mkCar(25, 45, 0, 0xd62828, false, 'sedan_sports'); mkCar(45, 25, Math.PI / 2, 0xf5c518, false, 'taxi'); mkCar(-25, -5, 0, 0x2a9d8f, false, 'suv'); mkCar(75, -25, Math.PI / 2, 0xf4a261, false, 'delivery');
 mkBike(30, 33, 0.6); mkBike(18, 12, -0.8); mkBike(-20, 8, 2.2);
 function toggleCar() {
+  if (typeof SOFA !== 'undefined' && SOFA.on) { sofaStand(); return; }
   if (RIDE.on) { rideOff(); return; }
   if (enter || leaving) return;
   if (!inCar && shopNear()) { openShop(); return; }

@@ -80,6 +80,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV') toggleView();
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyR') swapWeapon();
+  if (typeof SOFA !== 'undefined' && SOFA.on && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { tvChannel(e.code === 'ArrowRight' ? 1 : -1); e.preventDefault(); }
   if (e.code === 'KeyE') toggleCar();
   if (e.code === 'KeyY' && typeof askKey === 'function') askKey();
   if (e.code === 'KeyX' && !shopOpen && typeof eatSnack === 'function') eatSnack();

@@ -55,15 +55,16 @@ function updateResidents(dt) {
     if (r.vis) { updateVisit(r, dt); continue; }
     if (r.out > 0) { r.out -= dt; continue; } if (r.cool > 0) r.cool -= dt;
     if (r.c && r.c.dead) { r.c = null; r.cool = 6; }
-    if (r.c && (r.c.fleeT > 0 || r.c.downT > 0)) { r.c.res = null; r.c.job = 'walker'; r.c.axis = 'x'; r.c.line = roadLn(r.c.pos.z); r.c.lane = 3; r.c.dir = 1; r.c.nextI = nextI(r.c.pos.x, 1); r.c.doorT = 99; r.c = null; r.out = 30; continue; }
+    if (r.c && !r.c.indoor && (r.c.fleeT > 0 || r.c.downT > 0)) { r.c.res = null; r.c.job = 'walker'; r.c.axis = 'x'; r.c.line = roadLn(r.c.pos.z); r.c.lane = 3; r.c.dir = 1; r.c.nextI = nextI(r.c.pos.x, 1); r.c.doorT = 99; r.c = null; r.out = 30; continue; }
     if (r.car && (r.car === inCar || r.car.dead || r.car.stolen)) { r.car = null; r.out = 40; continue; }
-    const [st, el] = resPhase(r); r.st = st;
-    if (st !== 'toWork' && st !== 'toHome') { if (r.c || r.car) unmatRes(r); continue; }
+    const [st, el] = resPhase(r), was = r.st; r.st = st;
+    if (st !== 'toWork' && st !== 'toHome') { residentIndoors(r, was === 'toHome' || was === 'toWork'); continue; }
+    if (residentLeaving(r)) continue;
     const w = routeAt(r.route, Math.max(0, Math.min(r.T, st === 'toWork' ? el : r.T - el)), st === 'toHome'), dd = Math.hypot(w.x - P.pos.x, w.z - P.pos.z);
     if (dd > 130 || (dd > 100 && !r.c && !r.car)) { if (r.c || r.car) unmatRes(r); continue; }
     if (w.m === 'car') {
       if (r.c) { removeCitizen(r.c); r.c = null; }
-      if (!r.car) { if (r.cool > 0) continue; const c = mkCar(w.x, w.z, w.h, r.col, false, null, true); c.ai = null; c.cm = r; r.car = c; }
+      if (!r.car) { if (r.cool > 0) continue; const c = mkCar(w.x, w.z, w.h, r.col, false, null, true); c.ai = null; c.cm = r; r.car = c; setOccupants(c, [{ seat: 0, name: r.name, seed: r.id + r.name }]); }
       const c = r.car, dh = Math.atan2(Math.sin(w.h - c.h), Math.cos(w.h - c.h)); c.pos.set(w.x, 0, w.z); c.h += dh * Math.min(1, dt * 5); c.mesh.position.copy(c.pos); c.mesh.rotation.y = c.h; c.speed = CAR_SP; animCar(c, dt, dh * 1.5, 0);
     } else {
       if (r.car) { if (r.car !== inCar) removeCar(r.car); r.car = null; }

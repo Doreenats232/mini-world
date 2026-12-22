@@ -49,18 +49,19 @@ function homeWifeMake(b) {
 }
 function homeWifeStep(c, dt) {
   const b = myHomeB(); if (!b || !b.int) return; const sp = b.spots || {}, h = dayT * 24, slot = mealSlot();
-  c.actT -= dt; if (c.actT <= 0) { c.actT = 3;
+  c.actT -= dt; if (c.act === 'welcome') c.actT = 3; if (c.actT <= 0) { c.actT = 3;
     let a; if (h >= 23 || h < 6) a = 'sleep'; else if (FAM.plate) a = 'serve'; else if (slot && FAM.pantry > 0 && FAM.mealDone !== FAM.days + slot) a = 'cook'; else if (FAM.clean < 85) a = 'clean'; else a = (c.act === 'tv' || c.act === 'idle') && Math.random() < 0.6 ? c.act : pick(['tv', 'idle', 'idle']);
-    if (a === 'cook' && c.act !== 'cook') c.cookP = 0; if (a === 'clean' && c.act !== 'clean') { const cx = b.w / 2 - 2.6, cz = b.d / 2 - 2.6; c.wp = [[-cx, -cz], [cx, -cz], [cx, cz], [-cx, cz]].map(([x, z]) => new V3(b.x + x, 0, b.z + z)); c.wi = 0; } c.act = a; if (a === 'cook' || a === 'serve') c.noteT = 0;
+    if (a === 'cook' && c.act !== 'cook') c.cookP = 0; if (a === 'clean' && c.act !== 'clean') { const cx = b.w / 2 - 2.6, cz = b.d / 2 - 2.6; c.wp = [[-cx, -cz], [cx, -cz], [cx, cz], [-cx, cz]].map(([x, z]) => new V3(b.x + x, 0, b.z + z)); c.wi = 0; } if (typeof SOFA !== 'undefined' && SOFA.on && a !== 'sleep') a = 'tvjoin'; c.act = a; if (a === 'cook' || a === 'serve') c.noteT = 0;
     if (!slot) c.hungryNote = 0; else if (slot && FAM.pantry <= 0 && FAM.mealDone !== FAM.days + slot && !c.hungryNote) { c.hungryNote = 1; const r = liveR(); if (r && contactOf(r)) phoneNotify(r, 'There is no food in the fridge! Can you buy groceries? 🛒'); } }
   const front = (s, d) => s ? new V3(s.x + Math.sin(s.rot) * d, 0, s.z + Math.cos(s.rot) * d) : new V3(b.x, 0, b.z), bedP = sp.bed ? new V3(sp.bed.x + Math.sin(sp.bed.rot) * 0.1, 0, sp.bed.z + Math.cos(sp.bed.rot) * 0.1) : new V3(b.x, 0, b.z);
   let moving = false, lie = 0, sit = false;
   const go = (tg, yawTo) => { if (!moveToward(c, tg, 1.9, dt)) { moving = true; c.yaw = Math.atan2(tg.x - c.pos.x, tg.z - c.pos.z); return false; } if (yawTo !== undefined) c.yaw = yawTo; return true; };
+  if (c.act === 'welcome') { c.sit = false; c.lieA = 0; const d = Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z); if (d > 1.15 && (c.wt || 0) < 6) { c.wt = (c.wt || 0) + dt; moveToward(c, new V3(P.pos.x, 0, P.pos.z), 2.8, dt); c.yaw = Math.atan2(P.pos.x - c.pos.x, P.pos.z - c.pos.z); animWalk(c, 4, dt, 0.8); c.stand = false; } else { c.wt = (c.wt || 0) + dt; c.yaw = Math.atan2(P.pos.x - c.pos.x, P.pos.z - c.pos.z); animStand(c); c.aL.rotation.x = c.aR.rotation.x = -1.5; if (!c.hugged) { c.hugged = 1; welcomeEffects(c); c.hugT = 0; } c.hugT += dt; if (c.hugT > 1.6) { c.act = 'idle'; c.hugged = 0; c.wt = 0; c.actT = 0; } } return; }
   if (c.act === 'sleep') { if (go(bedP, sp.bed ? sp.bed.rot + Math.PI / 2 : 0)) lie = 1; }
   else if (c.act === 'cook') { const st = front(sp.stove, 0.95); if (go(st, sp.stove ? sp.stove.rot + Math.PI : 0)) { c.cookP = (c.cookP || 0) + dt; c.aR.rotation.x = -1.1 + Math.sin(c.t * 9) * 0.35; c.aL.rotation.x = -0.9; if (c.cookP >= HLIFE.cookT) { FAM.pantry--; FAM.plate = 1; FAM.mealDone = FAM.days + slot; famSave(); const r = liveR(); if (r && contactOf(r)) phoneNotify(r, pick(['The meal is ready! Come eat 🍲', 'Dinner is on the table, love! 🍽', 'Come and eat before it gets cold!'])); if (dist2(c.pos, P.pos) < 400) msg('🍲 ' + liveName() + ' made a meal. Eat it at the dining table (E)', 4000); c.act = 'serve'; c.actT = 2; } } }
   else if (c.act === 'serve') { if (go(new V3(b.x + 1.1, 0, b.z - 1.0), Math.PI)) { c.aR.rotation.x = 0; c.aL.rotation.x = 0; } }
   else if (c.act === 'clean') { const w = c.wp && c.wp[c.wi % 4]; if (w && go(w)) { c.wi++; } c.aR.rotation.x = -0.9 + Math.sin(c.t * 7) * 0.5; c.aL.rotation.x = -0.7; }
-  else if (c.act === 'tv') { const sf = sp.sofa ? new V3(sp.sofa.x - Math.sin(sp.sofa.rot) * 0.0, 0, sp.sofa.z) : new V3(b.x, 0, b.z); if (go(sf, sp.sofa ? sp.sofa.rot : 0)) sit = true; }
+  else if (c.act === 'tv' || c.act === 'tvjoin') { const sf = sp.sofa ? new V3(sp.sofa.x + Math.cos(sp.sofa.rot) * 0.55, 0, sp.sofa.z - Math.sin(sp.sofa.rot) * 0.55) : new V3(b.x, 0, b.z); if (go(sf, sp.sofa ? sp.sofa.rot : 0)) sit = true; }
   else { if (go(front(sp.fridge, 1.6), sp.fridge ? sp.fridge.rot + Math.PI : 0)) { /* standing */ } }
   c.lieA += (lie - (c.lieA || 0)) * Math.min(1, dt * 3); c.sit = sit; c.stand = !moving;
   if (moving) animWalk(c, 3.4, dt, 0.7); else if (c.act !== 'cook' && c.act !== 'clean') animStand(c);
@@ -79,6 +80,7 @@ function homeLifeTick(dt) {
   if (b.int) {
     if (FAM.liveIn != null && !b.int.wife) homeWifeMake(b);
     else if (FAM.liveIn == null && b.int.wife) { removeCitizen(b.int.wife); b.int.wife = null; }
+    { const m = Math.min(b.w, b.d) / 2 - 0.4, ins = Math.abs(P.pos.x - b.x) < m && Math.abs(P.pos.z - b.z) < m, w = b.int.wife; if (ins && !HLIFE.inside && w && FAM.liveIn != null && !(typeof SOFA !== 'undefined' && SOFA.on)) { if (w.act === 'sleep') msg('😴 ' + liveName() + ' is asleep. Do not wake her.', 2200); else if (clock - (HLIFE.welcomeT || -999) > 90) { HLIFE.welcomeT = clock; w.act = 'welcome'; w.wt = 0; w.hugged = 0; } } HLIFE.inside = ins; }
     if (b.int.plateM) b.int.plateM.visible = !!FAM.plate;
   }
 }

@@ -14,7 +14,7 @@ function carSpot() {
 }
 function spawnTrafficCar() {
   const s = carSpot(); if (!s) return;
-  const c = mkCar(s.x, s.z, s.h, pick(TCOL), false, null, true); c.ai = { axis: s.axis, line: s.line, dir: s.dir, nextI: nextI(s.axis === 'x' ? s.x : s.z, s.dir) }; c.speed = 6;
+  const c = mkCar(s.x, s.z, s.h, pick(TCOL), false, null, true); c.ai = { axis: s.axis, line: s.line, dir: s.dir, nextI: nextI(s.axis === 'x' ? s.x : s.z, s.dir) }; c.speed = 6; setOccupants(c, [stranger(0), ...[1, 2, 3].filter(() => Math.random() < 0.3).map(stranger)]); c.keepOcc = false;
 }
 function removeCar(c) { scene.remove(c.mesh); c.mesh.traverse(m => { if (m.isMesh && m.geometry && !m.userData.sharedGeo) m.geometry.dispose(); }); const i = cars.indexOf(c); if (i >= 0) cars.splice(i, 1); }
 function manageTraffic() {

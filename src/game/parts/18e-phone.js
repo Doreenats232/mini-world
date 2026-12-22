@@ -51,12 +51,13 @@ function maybeGiveNumber(r, c) {
   return true;
 }
 function resStatus(r) {
-  if (r.vis) return { go: 'on my way to you', toDoor: 'outside your place', wait: 'outside your place', back: 'heading back home' }[r.vis.st];
+  if (r.vis) return { cmd: 'doing what you asked', pickup: 'waiting for you to pick me up', riding: 'in the car with you', go: 'on my way to you', toDoor: 'outside your place', wait: 'outside your place', back: 'heading back home' }[r.vis.st];
   return { home: 'at home', work: 'at work at ' + r.workName, toWork: 'on the road to work', toHome: 'on my way home' }[r.st] || 'around';
 }
 function nearestBld(p, except) { let best = null, bd = 1e9; for (const b of buildings) { if (b === except) continue; const d = Math.hypot(b.x - p.x, b.z - p.z); if (d < bd) { bd = d; best = b; } } return best; }
 function phoneMsg(r, kind, txt) {
   const c = contactOf(r); if (!c) return; const say = (t, ms = 900) => setTimeout(() => phoneNotify(r, t), ms);
+  if (txt) { c.log.push('You: ' + txt); if (brainTry(r, txt)) { renderPhone(); return; } c.log.pop(); }
   const out = txt || { how: 'How are you?', where: 'Where are you?', come: 'Come to my place', call: '📞 Calling...' }[kind]; c.log.push('You: ' + out); c.last = Date.now(); renderPhone();
   if (kind === 'call') return say('Hello? It\'s ' + r.name + '. I\'m ' + resStatus(r) + '.', 1500);
   if (kind === 'how') { const f = { teacher: 'Busy with my students!', student: 'Exams are stressing me out.', suit: 'Meetings all day...', worker: 'Hard work, but fine.' }[r.role]; return say(pick(['Doing great, thanks! You?', 'Can\'t complain!', 'Tired but fine.', f || 'All good!'])); }
@@ -76,7 +77,7 @@ function visPlace(r, w, dt, stand) {
   if (dd > 130 || (dd > 100 && !r.c && !r.car)) { if (r.c || r.car) unmatRes(r); return; }
   if (w.m === 'car') {
     if (r.c) { removeCitizen(r.c); r.c = null; }
-    if (!r.car) { const c = mkCar(w.x, w.z, w.h, r.col, false, null, true); c.ai = null; c.cm = r; r.car = c; }
+    if (!r.car) { const c = mkCar(w.x, w.z, w.h, r.col, false, null, true); c.ai = null; c.cm = r; r.car = c; setOccupants(c, [{ seat: 0, name: r.name, seed: r.id + r.name }]); }
     const c = r.car, dh = Math.atan2(Math.sin(w.h - c.h), Math.cos(w.h - c.h)); c.pos.set(w.x, 0, w.z); c.h += dh * Math.min(1, dt * 5); c.mesh.position.copy(c.pos); c.mesh.rotation.y = c.h; c.speed = CAR_SP; animCar(c, dt, dh * 1.5, 0);
   } else {
     if (r.car) { if (r.car !== inCar) removeCar(r.car); r.car = null; }
@@ -86,6 +87,10 @@ function visPlace(r, w, dt, stand) {
 }
 function updateVisit(r, dt) {
   const v = r.vis;
+  if (r.c && r.c.indoor) unmatRes(r); // they get up and leave the house
+  if (r.c && (r.c.dead || r.c.fleeT > 0 || r.c.downT > 0) && v.st === 'cmd') { r.vis = null; return; }
+  if (v.st === 'cmd') return brainMove(r, dt);
+  if (v.st === 'pickup' || v.st === 'riding') return brPickup(r, dt);
   if (r.car && (r.car === inCar || r.car.dead || r.car.stolen)) { r.car = null; r.vis = null; r.out = 40; return; }
   if (r.c && r.c.dead) { r.c = null; r.vis = null; r.out = 60; return; }
   if (r.c && (r.c.fleeT > 0 || r.c.downT > 0)) { r.vis = null; return; }
@@ -98,12 +103,12 @@ function updateVisit(r, dt) {
     v.st = 'wait'; v.wait = 100; v.pos = new V3(last.x, 0, last.z); v.h = w.h; phoneNotify(r, 'I\'m here! Outside your place.');
   } else if (v.st === 'wait') {
     const d = Math.hypot(P.pos.x - v.pos.x, P.pos.z - v.pos.z); v.wait -= dt * (d > 150 ? 3 : 1); let moving = false;
-    if (d < 45 && d > 2.5) { v.h = Math.atan2(P.pos.x - v.pos.x, P.pos.z - v.pos.z); v.pos.x += Math.sin(v.h) * 2.2 * dt; v.pos.z += Math.cos(v.h) * 2.2 * dt; moving = true; }
+    if (d < 45 && d > 2.5) { moving = !navStep(v.nav || (v.nav = {}), v.pos, P.pos, 2.2, dt, 2.5); if (v.nav.h !== undefined) v.h = v.nav.h; }
     visPlace(r, { x: v.pos.x, z: v.pos.z, h: v.h, m: 'walk' }, dt, !moving);
     if (v.wait <= 0) { v.st = 'toDoor'; phoneNotify(r, 'I have to go now. See you!'); }
   } else {
     const dx = last.x - v.pos.x, dz = last.z - v.pos.z, d = Math.hypot(dx, dz);
-    if (d > 1) { v.h = Math.atan2(dx, dz); v.pos.x += dx / d * 2.4 * dt; v.pos.z += dz / d * 2.4 * dt; visPlace(r, { x: v.pos.x, z: v.pos.z, h: v.h, m: 'walk' }, dt, false); }
+    if (d > 1) { navStep(v.nav || (v.nav = {}), v.pos, last, 2.4, dt, 0.9); if (v.nav.h !== undefined) v.h = v.nav.h; visPlace(r, { x: v.pos.x, z: v.pos.z, h: v.h, m: 'walk' }, dt, false); }
     else { v.st = 'back'; v.el = 0; v.rt = buildRoute(v.dst, r.hb); }
   }
 }

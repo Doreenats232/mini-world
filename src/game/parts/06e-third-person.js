@@ -29,7 +29,7 @@ function updatePlayerModel(dt) {
   if (!SOLDIER) return;
   if (!pmod) { pmod = makeSoldier(null, 1.0); pmod.last = P.pos.clone(); pmod.face = 0; scene.add(pmod.root); }
   const cs = carSeatState();
-  const show = (tpv && !inCar && !shopOpen && !A51.fly) || !!(cs && cs.visible); pmod.root.visible = show;
+  const show = (tpv && !inCar && !shopOpen && !A51.fly && !(typeof SOFA !== 'undefined' && SOFA.on)) || !!(cs && cs.visible); pmod.root.visible = show;
   if (!show) { pmod.last.copy(P.pos); if (!cs || !cs.attached) carDetachPmod(); return; }
   if (cs && cs.attached) {                                   // sitting in the car (or climbing in / out): the model rides on the car body
     carAttachPmod(cs.c); pmod.root.position.copy(cs.lp); pmod.root.rotation.y = cs.ly; pmod.root.scale.setScalar(cs.sc); pmod.last.copy(P.pos);

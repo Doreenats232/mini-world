@@ -107,7 +107,7 @@ function carSeatState() {
     return { c: e.c, k: e.k, attached: true, visible: true, lp: e.lp, ly: e.ly, sc: carSc(e.c) };
   }
   if (leaving) { const l = leaving; return { c: l.c, k: l.k, attached: l.ph < 2, visible: true, lp: l.lp, ly: l.ly, sc: carSc(l.c) }; }
-  if (inCar && !inCar.bike) return { c: inCar, k: { sit: 1, lean: 0, grip: 1, reach: null }, attached: true, visible: tpv && !shopOpen && !A51.fly && carDriverShown(inCar), lp: seatLocal(inCar), ly: 0, sc: carSc(inCar) };
+  if (inCar && !inCar.bike) return { c: inCar, k: { sit: 1, lean: 0, grip: 1, reach: null }, attached: true, visible: (tpv || RIDERS.inside) && !shopOpen && !A51.fly && carDriverShown(inCar), lp: seatLocal(inCar), ly: 0, sc: carSc(inCar) };
   return null;
 }
 function carAttachPmod(c) { if (pmod.root.parent !== c.body) c.body.add(pmod.root); }
